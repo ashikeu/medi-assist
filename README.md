@@ -158,14 +158,14 @@ lib/
 | Requirement | Minimum |
 |-------------|---------|
 | Android | 8.0 (API 26) |
-| Flutter | 3.22.0 |
-| Dart | 3.3.0 |
-| Gradle | 8.14 |
-| AGP | 8.11.1 |
-| Kotlin | 2.2.20 |
-| JDK | 17–23 (Gradle 8.14 rejects JDK 25) |
+| Flutter | 3.50.0 |
+| Dart | 3.14.0 |
+| Gradle | 9.5.0 |
+| AGP | 9.3.1 |
+| Kotlin | 2.4.20 |
+| JDK | 17 |
 
-> Android Studio bundles JDK 25, which Gradle 8.14 refuses. Point Flutter at a
+> If Flutter picks up an unsuitable JDK, point it at a
 > supported JDK once per machine:
 > `flutter config --jdk-dir="C:/path/to/jdk-20"`
 

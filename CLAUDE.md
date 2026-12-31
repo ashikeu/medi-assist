@@ -16,7 +16,7 @@ flutter build apk --release         # release APK
 flutter build appbundle --release   # .aab — what Play requires
 ```
 
-Requires Flutter >=3.22.0 / Dart >=3.3.0, Gradle 9.1.0, AGP 9.0.1, Kotlin 2.3.20, compileSdk 36 / targetSdk 35.
+Requires Flutter >=3.50.0 / Dart >=3.14.0, Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.20, compileSdk 36 / targetSdk 35.
 
 `android/gradle.properties` keeps `android.builtInKotlin=false` / `android.newDsl=false` because `alarm`, `flutter_timezone`, `share_plus` and `shared_preferences_android` still apply the Kotlin Gradle Plugin; flip them only once those plugins support Built-in Kotlin. The root `android/build.gradle.kts` forces `compileSdk = 36` on every plugin module, because AGP 9 fails the build when one (e.g. `file_picker` 8.x, which pins 34) compiles against less than its dependencies require.
 
