@@ -184,11 +184,8 @@ void _installMocks() {
   });
   alarm('stopAll', (_) => null);
   alarm('isRinging', (_) => false);
-  alarm('getAlarmState', (_) => AlarmStateWire.inactive);
   alarm('setWarningNotificationOnKill', (_) => null);
   alarm('disableWarningNotificationOnKill', (_) => null);
-  alarm('getPendingAlarmEvents', (_) => <Object?>[]);
-  alarm('acknowledgeAlarmEvent', (_) => null);
 }
 
 void Function(FlutterErrorDetails)? _flutterOnError;

@@ -149,9 +149,9 @@ lib/
 | `flutter_riverpod` | ^3.5.0 | State management, dependency injection |
 | `material_ui` | 1.0.1 (pinned) | Flutter's Material widgets, now a separate package |
 | `get_storage` | ^2.1.1 | Local persistent storage (no SQLite overhead) |
-| `alarm` | ^5.1.3 | Native exact alarms with full-screen intent & sound |
+| `alarm` | 5.2.1 (pinned) | Native exact alarms with full-screen intent & sound |
 | `flutter_local_notifications` | ^19.5.0 | Daily scheduled notifications |
-| `flutter_timezone` | ^5.1.0 | Resolves the device zone so reminders use local wall-clock time |
+| `flutter_timezone` | 5.1.0 | Resolves the device zone so reminders use local wall-clock time |
 | `permission_handler` | ^12.0.1 | Runtime Android permissions |
 | `flutter_slidable` | ^5.3.0 | Swipe-to-edit / swipe-to-delete list items |
 | `timezone` | ^0.10.1 | Timezone-aware notification scheduling |
