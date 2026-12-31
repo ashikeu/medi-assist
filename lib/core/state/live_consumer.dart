@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 
 import 'app_container.dart';
 
+// Every widget that watches part of a provider needs `select`.
+export 'package:flutter_riverpod/flutter_riverpod.dart'
+    show ProviderListenableSelect;
+
 /// Reads providers from a [LiveConsumer] or [LiveConsumerWidget].
 abstract interface class LiveRef {
   /// Returns the current value and rebuilds the widget when it changes. For an

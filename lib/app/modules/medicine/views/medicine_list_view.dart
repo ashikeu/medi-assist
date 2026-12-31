@@ -8,14 +8,15 @@ import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/models/medicine_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/medicine_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
 
 
-class MedicineListView extends StatelessWidget {
+class MedicineListView extends LiveConsumerWidget {
   const MedicineListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MedicineController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(medicineControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -28,8 +29,10 @@ class MedicineListView extends StatelessWidget {
           _buildSearchBar(controller, isDark),
           // ── List ──
           Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(medicineControllerProvider.select(
+                  (s) => (s.isLoading, s.medicines, s.searchQuery)));
+              if (controller.isLoading) {
                 return const Center(
                   child: CircularProgressIndicator(
                     color: AppColors.medicineColor,
@@ -90,11 +93,13 @@ class MedicineListView extends StatelessWidget {
               letterSpacing: -0.3,
             ),
           ),
-          Obx(
-            () => Text(
+          LiveConsumer(builder: (ref) {
+            ref.watch(medicineControllerProvider.select(
+                (s) => s.activeMedicinesCount));
+            return Text(
               'dashboard_active_reminders'.trParams({
-                'count': controller.activeMedicinesCount.value.localizedDigits,
-                'noun': controller.activeMedicinesCount.value == 1
+                'count': controller.activeMedicinesCount.localizedDigits,
+                'noun': controller.activeMedicinesCount == 1
                     ? 'reminder_singular'.tr
                     : 'reminder_plural'.tr,
               }),
@@ -103,8 +108,8 @@ class MedicineListView extends StatelessWidget {
                 color: AppColors.medicineColor,
                 fontWeight: FontWeight.w500,
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       actions: [
@@ -140,8 +145,10 @@ class MedicineListView extends StatelessWidget {
             color: AppColors.medicineColor,
             size: 20,
           ),
-          suffixIcon: Obx(
-            () => controller.searchQuery.value.isNotEmpty
+          suffixIcon: LiveConsumer(builder: (ref) {
+            ref.watch(medicineControllerProvider.select(
+                (s) => s.searchQuery));
+            return controller.searchQuery.isNotEmpty
                 ? GestureDetector(
                     onTap: () {
                       controller.clearSearch();
@@ -149,8 +156,8 @@ class MedicineListView extends StatelessWidget {
                     },
                     child: const Icon(Icons.close_rounded, size: 18),
                   )
-                : const SizedBox.shrink(),
-          ),
+                : const SizedBox.shrink();
+          }),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           border: OutlineInputBorder(
@@ -222,7 +229,7 @@ class MedicineListView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'medicine_not_found'.tr
                   : 'medicine_empty_title'.tr,
               style: const TextStyle(
@@ -233,7 +240,7 @@ class MedicineListView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'try_different_search'.tr
                   : 'medicine_empty_detail'.tr,
               style: TextStyle(

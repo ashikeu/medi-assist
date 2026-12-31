@@ -7,14 +7,15 @@ import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/models/activity_model.dart';
 import '../controllers/activity_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
 
 
-class ActivityListView extends StatelessWidget {
+class ActivityListView extends LiveConsumerWidget {
   const ActivityListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<ActivityController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(activityControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -25,8 +26,10 @@ class ActivityListView extends StatelessWidget {
         children: [
           _buildSearchBar(controller, isDark),
           Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(activityControllerProvider.select(
+                  (s) => (s.isLoading, s.activities, s.searchQuery)));
+              if (controller.isLoading) {
                 return const Center(
                   child: CircularProgressIndicator(
                     color: AppColors.activityColor,
@@ -83,16 +86,18 @@ class ActivityListView extends StatelessWidget {
               letterSpacing: -0.3,
             ),
           ),
-          Obx(
-            () => Text(
+          LiveConsumer(builder: (ref) {
+            ref.watch(activityControllerProvider.select(
+                (s) => s.activeActivitiesCount));
+            return Text(
               '${controller.activeActivitiesCount} active reminder${controller.activeActivitiesCount != 1 ? 's' : ''}',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.activityColor,
                 fontWeight: FontWeight.w500,
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       actions: [
@@ -127,8 +132,10 @@ class ActivityListView extends StatelessWidget {
             color: AppColors.activityColor,
             size: 20,
           ),
-          suffixIcon: Obx(
-            () => controller.searchQuery.value.isNotEmpty
+          suffixIcon: LiveConsumer(builder: (ref) {
+            ref.watch(activityControllerProvider.select(
+                (s) => s.searchQuery));
+            return controller.searchQuery.isNotEmpty
                 ? GestureDetector(
                     onTap: () {
                       controller.clearSearch();
@@ -136,8 +143,8 @@ class ActivityListView extends StatelessWidget {
                     },
                     child: const Icon(Icons.close_rounded, size: 18),
                   )
-                : const SizedBox.shrink(),
-          ),
+                : const SizedBox.shrink();
+          }),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           enabledBorder: OutlineInputBorder(
@@ -202,7 +209,7 @@ class ActivityListView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'activity_not_found'.tr
                   : 'activity_empty_title'.tr,
               style: const TextStyle(
@@ -213,7 +220,7 @@ class ActivityListView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'try_different_search'.tr
                   : 'activity_empty_detail'.tr,
               style: TextStyle(

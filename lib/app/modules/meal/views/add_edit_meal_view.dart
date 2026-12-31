@@ -5,13 +5,14 @@ import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/core/widgets/notif_type_selector.dart';
 import '../controllers/meal_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
 
-class AddEditMealView extends StatelessWidget {
+class AddEditMealView extends LiveConsumerWidget {
   const AddEditMealView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MealController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(mealControllerProvider.notifier);
     final isEditing = controller.editingMeal != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -57,13 +58,15 @@ class AddEditMealView extends StatelessWidget {
               const SizedBox(height: 12),
 
               // ✅ Shared reusable widget
-              Obx(
-                () => NotifTypeSelector(
-                  selectedNotifType: controller.selectedNotifType.value,
+              LiveConsumer(builder: (ref) {
+                ref.watch(mealControllerProvider.select(
+                    (s) => s.selectedNotifType));
+                return NotifTypeSelector(
+                  selectedNotifType: controller.selectedNotifType,
                   onChanged: controller.setNotifType,
                   isDark: isDark,
-                ),
-              ),
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildSectionLabel('alarm_sound'.tr, Icons.music_note_rounded),
@@ -72,15 +75,17 @@ class AddEditMealView extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12, color: Colors.grey.shade500)),
               const SizedBox(height: 12),
-              Obx(
-                () => AlarmSoundRow(
-                  selected: controller.selectedAlarmSound.value,
+              LiveConsumer(builder: (ref) {
+                ref.watch(mealControllerProvider.select(
+                    (s) => s.selectedAlarmSound));
+                return AlarmSoundRow(
+                  selected: controller.selectedAlarmSound,
                   onChanged: (sound) =>
-                      controller.selectedAlarmSound.value = sound,
+                      controller.selectedAlarmSound = sound,
                   isDark: isDark,
                   accent: AppColors.mealColor,
-                ),
-              ),
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildActiveToggle(controller, isDark),
@@ -120,7 +125,7 @@ class AddEditMealView extends StatelessWidget {
             icon: const Icon(Icons.delete_outline_rounded,
                 color: AppColors.danger),
             onPressed: () {
-              final c = Get.find<MealController>();
+              final c = MealController.to;
               c.deleteMeal(c.editingMeal!, closeEditor: true);
             },
           ),
@@ -218,8 +223,9 @@ class AddEditMealView extends StatelessWidget {
 
   Widget _buildTimePickerCard(
       MealController controller, BuildContext context, bool isDark) {
-    return Obx(() {
-      final t = controller.selectedTime.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(mealControllerProvider.select((s) => s.selectedTime));
+      final t = controller.selectedTime;
       return GestureDetector(
         onTap: () => _pickTime(controller, context),
         child: Container(
@@ -313,7 +319,7 @@ class AddEditMealView extends StatelessWidget {
       MealController controller, BuildContext context) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: controller.selectedTime.value,
+      initialTime: controller.selectedTime,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: Theme.of(ctx).colorScheme.copyWith(
@@ -332,10 +338,11 @@ class AddEditMealView extends StatelessWidget {
       ('☕', 'preset_snack'.tr, const TimeOfDay(hour: 16, minute: 0)),
       ('🌙', 'preset_dinner'.tr, const TimeOfDay(hour: 19, minute: 30)),
     ];
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(mealControllerProvider.select((s) => s.selectedTime));
       // ✅ Extract Rx value in direct Obx scope before any lazy widget
-      final currentHour = controller.selectedTime.value.hour;
-      final currentMinute = controller.selectedTime.value.minute;
+      final currentHour = controller.selectedTime.hour;
+      final currentMinute = controller.selectedTime.minute;
       return Row(
         children: presets.map((preset) {
           final isSelected = currentHour == preset.$3.hour &&
@@ -395,7 +402,9 @@ class AddEditMealView extends StatelessWidget {
   }
 
   Widget _buildActiveToggle(MealController controller, bool isDark) {
-    return Obx(() => Container(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(mealControllerProvider.select((s) => s.isActive));
+      return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkCard : AppColors.lightCard,
@@ -410,16 +419,16 @@ class AddEditMealView extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: controller.isActive.value
+                  color: controller.isActive
                       ? AppColors.secondary.withOpacity(0.1)
                       : Colors.grey.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
-                  controller.isActive.value
+                  controller.isActive
                       ? Icons.check_circle_outline_rounded
                       : Icons.pause_circle_outline_rounded,
-                  color: controller.isActive.value
+                  color: controller.isActive
                       ? AppColors.secondary
                       : Colors.grey,
                   size: 22,
@@ -434,7 +443,7 @@ class AddEditMealView extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                     Text(
-                      controller.isActive.value
+                      controller.isActive
                           ? 'meal_reminders_active'.tr
                           : 'meal_reminders_paused'.tr,
                       style: TextStyle(
@@ -444,21 +453,24 @@ class AddEditMealView extends StatelessWidget {
                 ),
               ),
               Switch(
-                value: controller.isActive.value,
-                onChanged: (v) => controller.isActive.value = v,
+                value: controller.isActive,
+                onChanged: (v) => controller.isActive = v,
                 activeColor: AppColors.secondary,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ],
           ),
-        ));
+        );
+    });
   }
 
   Widget _buildSaveButton(MealController controller, bool isEditing) {
-    return Obx(() => SizedBox(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(mealControllerProvider.select((s) => s.isLoading));
+      return SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: controller.isLoading.value
+            onPressed: controller.isLoading
                 ? null
                 : () => isEditing
                     ? controller.updateMeal()
@@ -471,7 +483,7 @@ class AddEditMealView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16)),
               elevation: 0,
             ),
-            child: controller.isLoading.value
+            child: controller.isLoading
                 ? const SizedBox(
                     width: 22,
                     height: 22,
@@ -498,6 +510,7 @@ class AddEditMealView extends StatelessWidget {
                     ],
                   ),
           ),
-        ));
+        );
+    });
   }
 }

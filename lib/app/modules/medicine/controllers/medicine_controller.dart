@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
@@ -9,33 +10,110 @@ import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/core/utils/id_generator.dart';
 import 'package:medi_assist/models/alarm_sound_model.dart';
 import 'package:medi_assist/models/medicine_model.dart';
+import 'package:medi_assist/core/state/app_container.dart';
+import 'package:medi_assist/core/state/live_notifier.dart';
 
+/// What the Medicine screens show.
+@immutable
+class MedicineState {
+  const MedicineState({
+    this.medicines = const [],
+    this.isLoading = false,
+    this.searchQuery = '',
+    this.activeMedicinesCount = 0,
+    this.selectedTimes = const [],
+    this.selectedNotifType = AppConstants.notifTypeNotification,
+    this.selectedAlarmSound,
+    this.isActive = true,
+  });
 
-class MedicineController extends GetxController {
-  static MedicineController get to => Get.find();
-
-  final RxList<Medicine> medicines = <Medicine>[].obs;
-  final RxBool isLoading = false.obs;
-  final RxString searchQuery = ''.obs;
-  // ✅ RxInt — safe to use inside Obx
-  final RxInt activeMedicinesCount = 0.obs;
-
-  final nameController = TextEditingController();
-  final RxList<TimeOfDay> selectedTimes = <TimeOfDay>[].obs;
-  final RxString selectedNotifType = AppConstants.notifTypeNotification.obs;
+  final List<Medicine> medicines;
+  final bool isLoading;
+  final String searchQuery;
+  final int activeMedicinesCount;
+  final List<TimeOfDay> selectedTimes;
+  final String selectedNotifType;
 
   /// The alarm sound for the item being edited. `null` means the reminder
   /// follows the app-wide default, which is what an untouched form leaves it
   /// as.
-  final Rx<AlarmSound?> selectedAlarmSound = Rx<AlarmSound?>(null);
-  final RxBool isActive = true.obs;
+  final AlarmSound? selectedAlarmSound;
+
+  final bool isActive;
+
+  MedicineState copyWith({
+    List<Medicine>? medicines,
+    bool? isLoading,
+    String? searchQuery,
+    int? activeMedicinesCount,
+    List<TimeOfDay>? selectedTimes,
+    String? selectedNotifType,
+    AlarmSound? Function()? selectedAlarmSound,
+    bool? isActive,
+  }) =>
+      MedicineState(
+        medicines: medicines ?? this.medicines,
+        isLoading: isLoading ?? this.isLoading,
+        searchQuery: searchQuery ?? this.searchQuery,
+        activeMedicinesCount: activeMedicinesCount ?? this.activeMedicinesCount,
+        selectedTimes: selectedTimes ?? this.selectedTimes,
+        selectedNotifType: selectedNotifType ?? this.selectedNotifType,
+        selectedAlarmSound: selectedAlarmSound != null
+            ? selectedAlarmSound()
+            : this.selectedAlarmSound,
+        isActive: isActive ?? this.isActive,
+      );
+}
+
+final medicineControllerProvider =
+    NotifierProvider.autoDispose<MedicineController, MedicineState>(
+        MedicineController.new);
+
+class MedicineController extends LiveNotifier<MedicineState> {
+  static MedicineController get to =>
+      appContainer.read(medicineControllerProvider.notifier);
+
+  @override
+  MedicineState get initialState => const MedicineState();
+
+  List<Medicine> get medicines => state.medicines;
+  set medicines(List<Medicine> value) =>
+      state = state.copyWith(medicines: value);
+
+  bool get isLoading => state.isLoading;
+  set isLoading(bool value) => state = state.copyWith(isLoading: value);
+
+  String get searchQuery => state.searchQuery;
+  set searchQuery(String value) => state = state.copyWith(searchQuery: value);
+
+  int get activeMedicinesCount => state.activeMedicinesCount;
+  set activeMedicinesCount(int value) =>
+      state = state.copyWith(activeMedicinesCount: value);
+
+  List<TimeOfDay> get selectedTimes => state.selectedTimes;
+  set selectedTimes(List<TimeOfDay> value) =>
+      state = state.copyWith(selectedTimes: value);
+
+  String get selectedNotifType => state.selectedNotifType;
+  set selectedNotifType(String value) =>
+      state = state.copyWith(selectedNotifType: value);
+
+  AlarmSound? get selectedAlarmSound => state.selectedAlarmSound;
+  set selectedAlarmSound(AlarmSound? value) =>
+      state = state.copyWith(selectedAlarmSound: () => value);
+
+  bool get isActive => state.isActive;
+  set isActive(bool value) => state = state.copyWith(isActive: value);
+
+  final nameController = TextEditingController();
+
   Medicine? editingMedicine;
 
   List<Medicine> get filteredMedicines {
-    if (searchQuery.value.isEmpty) return medicines;
+    if (searchQuery.isEmpty) return medicines;
     return medicines
         .where((m) =>
-            m.name.toLowerCase().contains(searchQuery.value.toLowerCase()))
+            m.name.toLowerCase().contains(searchQuery.toLowerCase()))
         .toList();
   }
 
@@ -52,36 +130,36 @@ class MedicineController extends GetxController {
   }
 
   void _refreshCounts() {
-    activeMedicinesCount.value = medicines.where((m) => m.isActive).length;
+    activeMedicinesCount = medicines.where((m) => m.isActive).length;
   }
 
   void loadMedicines() {
-    isLoading.value = true;
+    isLoading = true;
     try {
       final data = StorageService.to.getMedicines();
-      medicines.assignAll(data);
+      medicines = List.of(data);
       _refreshCounts(); // ✅
     } catch (e) {
       AppUtils.showError('failed_load_medicines'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
   Future<void> addMedicine() async {
     if (!_validateForm()) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       final medicine = Medicine(
         id: IdGenerator.generate(),
         name: nameController.text.trim(),
         times: List.from(selectedTimes),
-        notificationType: selectedNotifType.value,
-        isActive: isActive.value,
-        alarmSound: selectedAlarmSound.value,
+        notificationType: selectedNotifType,
+        isActive: isActive,
+        alarmSound: selectedAlarmSound,
       );
       await StorageService.to.addMedicine(medicine);
-      medicines.add(medicine);
+      medicines = [...medicines, medicine];
       _refreshCounts(); // ✅
       final failure = medicine.isActive
           ? await ReminderScheduler.scheduleMedicine(medicine)
@@ -108,26 +186,26 @@ class MedicineController extends GetxController {
         message: 'failed_add_medicine'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
   Future<void> updateMedicine() async {
     if (editingMedicine == null || !_validateForm()) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       await ReminderScheduler.cancelMedicine(editingMedicine!);
       final updated = editingMedicine!.copyWith(
         name: nameController.text.trim(),
         times: List.from(selectedTimes),
-        notificationType: selectedNotifType.value,
-        isActive: isActive.value,
-        alarmSound: selectedAlarmSound.value,
-        clearAlarmSound: selectedAlarmSound.value == null,
+        notificationType: selectedNotifType,
+        isActive: isActive,
+        alarmSound: selectedAlarmSound,
+        clearAlarmSound: selectedAlarmSound == null,
       );
       await StorageService.to.updateMedicine(updated);
       final idx = medicines.indexWhere((m) => m.id == updated.id);
-      if (idx != -1) medicines[idx] = updated;
+      if (idx != -1) medicines = [...medicines]..[idx] = updated;
       _refreshCounts(); // ✅
       final failure = updated.isActive
           ? await ReminderScheduler.scheduleMedicine(updated)
@@ -151,7 +229,7 @@ class MedicineController extends GetxController {
         message: 'failed_update_medicine'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -167,11 +245,11 @@ class MedicineController extends GetxController {
       icon: Icons.delete_outline_rounded,
     );
     if (!confirmed) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       await ReminderScheduler.cancelMedicine(medicine);
       await StorageService.to.deleteMedicine(medicine.id);
-      medicines.removeWhere((m) => m.id == medicine.id);
+      medicines = [...medicines]..removeWhere((m) => m.id == medicine.id);
       _refreshCounts(); // ✅
       if (closeEditor) {
         _resetForm();
@@ -184,7 +262,7 @@ class MedicineController extends GetxController {
     } catch (e) {
       AppUtils.showError('failed_delete_medicine'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -193,7 +271,7 @@ class MedicineController extends GetxController {
       final updated = medicine.copyWith(isActive: !medicine.isActive);
       await StorageService.to.updateMedicine(updated);
       final idx = medicines.indexWhere((m) => m.id == medicine.id);
-      if (idx != -1) medicines[idx] = updated;
+      if (idx != -1) medicines = [...medicines]..[idx] = updated;
       _refreshCounts(); // ✅
       if (updated.isActive) {
         final failure = await ReminderScheduler.scheduleMedicine(updated);
@@ -220,10 +298,10 @@ class MedicineController extends GetxController {
   void prepareForEdit(Medicine medicine) {
     editingMedicine = medicine;
     nameController.text = medicine.name;
-    selectedTimes.assignAll(medicine.times);
-    selectedNotifType.value = medicine.notificationType;
-    selectedAlarmSound.value = medicine.alarmSound;
-    isActive.value = medicine.isActive;
+    selectedTimes = List.of(medicine.times);
+    selectedNotifType = medicine.notificationType;
+    selectedAlarmSound = medicine.alarmSound;
+    isActive = medicine.isActive;
   }
 
   void addTime(TimeOfDay time) {
@@ -239,8 +317,8 @@ class MedicineController extends GetxController {
     }
     final exists = selectedTimes.any((t) => t.hour == time.hour && t.minute == time.minute);
     if (!exists) {
-      selectedTimes.add(time);
-      selectedTimes.sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
+      selectedTimes = [...selectedTimes, time];
+      selectedTimes = [...selectedTimes]..sort((a, b) => (a.hour * 60 + a.minute) - (b.hour * 60 + b.minute));
     } else {
       AppUtils.showWarning('time_already_added'.tr);
     }
@@ -248,13 +326,13 @@ class MedicineController extends GetxController {
 
   void removeTime(int index) {
     if (selectedTimes.length > 1) {
-      selectedTimes.removeAt(index);
+      selectedTimes = [...selectedTimes]..removeAt(index);
     } else {
       AppUtils.showWarning('time_at_least_one'.tr);
     }
   }
 
-  void setNotifType(String type) => selectedNotifType.value = type;
+  void setNotifType(String type) => selectedNotifType = type;
 
   bool _validateForm() {
     if (nameController.text.trim().isEmpty) {
@@ -278,13 +356,13 @@ class MedicineController extends GetxController {
 
   void _resetForm() {
     nameController.clear();
-    selectedTimes.clear();
-    selectedNotifType.value = AppConstants.notifTypeNotification;
-    selectedAlarmSound.value = null;
-    isActive.value = true;
+    selectedTimes = [];
+    selectedNotifType = AppConstants.notifTypeNotification;
+    selectedAlarmSound = null;
+    isActive = true;
     editingMedicine = null;
   }
 
-  void setSearchQuery(String query) => searchQuery.value = query;
-  void clearSearch() => searchQuery.value = '';
+  void setSearchQuery(String query) => searchQuery = query;
+  void clearSearch() => searchQuery = '';
 }

@@ -382,13 +382,13 @@ class SettingsController extends GetxController {
   /// Refreshes whichever list controllers are currently alive so restored data
   /// shows immediately, instead of telling the user to restart the app.
   void _reloadLiveControllers() {
-    if (Get.isRegistered<MedicineController>()) {
+    if (appContainer.exists(medicineControllerProvider)) {
       MedicineController.to.loadMedicines();
     }
-    if (Get.isRegistered<MealController>()) {
+    if (appContainer.exists(mealControllerProvider)) {
       MealController.to.loadMeals();
     }
-    if (Get.isRegistered<ActivityController>()) {
+    if (appContainer.exists(activityControllerProvider)) {
       ActivityController.to.loadActivities();
     }
     if (Get.isRegistered<RepeatReminderController>()) {
