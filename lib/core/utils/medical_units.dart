@@ -1,7 +1,6 @@
-import 'package:get/get.dart';
-
 import '../constants/app_constants.dart';
 import '../services/storage_service.dart';
+import '../state/app_container.dart';
 
 /// Converts medical-record values between how they are **stored** and how the
 /// user chose to **see** them.
@@ -21,7 +20,7 @@ class MedicalUnits {
   static const double _kgPerLb = 0.45359237;
 
   // ─── Settings ──────────────────────────────────────────────────────────────
-  static bool get _storage => Get.isRegistered<StorageService>();
+  static bool get _storage => appContainer.exists(storageServiceProvider);
 
   /// The temperature unit picked in Settings (Fahrenheit by default).
   static String get temperatureUnit => _storage

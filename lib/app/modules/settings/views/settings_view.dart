@@ -56,11 +56,13 @@ class SettingsView extends StatelessWidget {
           _buildRemindersCard(controller, isDark),
           const SizedBox(height: 12),
           // The default every reminder inherits unless it names its own sound.
-          AlarmSoundRow(
-            selected: controller.defaultAlarmSound,
-            onChanged: controller.setDefaultAlarmSound,
-            isDark: isDark,
-            allowInherit: false,
+          Obx(
+            () => AlarmSoundRow(
+              selected: controller.defaultAlarmSound.value,
+              onChanged: controller.setDefaultAlarmSound,
+              isDark: isDark,
+              allowInherit: false,
+            ),
           ),
           const SizedBox(height: 12),
           _AlarmVolumeRow(controller: controller, isDark: isDark),

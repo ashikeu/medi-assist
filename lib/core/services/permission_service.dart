@@ -1,12 +1,16 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import '../constants/app_colors.dart';
 import '../services/notification_service.dart';
+import '../state/app_container.dart';
 
-class PermissionService extends GetxService {
-  static PermissionService get to => Get.find();
+final permissionServiceProvider = Provider<PermissionService>((ref) => PermissionService());
+
+class PermissionService {
+  static PermissionService get to => appContainer.read(permissionServiceProvider);
 
   // ─── Request all permissions at once ─────────────────────────────────────────
   Future<void> requestAllPermissions() async {

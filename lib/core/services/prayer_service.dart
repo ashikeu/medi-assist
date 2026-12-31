@@ -1,4 +1,5 @@
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 
 import '../../models/prayer_location_model.dart';
@@ -7,6 +8,8 @@ import '../../models/prayer_settings_model.dart';
 import '../prayer/calculation_params.dart';
 import '../prayer/prayer_times.dart';
 import 'storage_service.dart';
+import '../state/app_container.dart';
+import '../state/live_notifier.dart';
 
 /// One row of a day's prayer schedule: a calculated prayer, a sun event or a
 /// user-defined entry, resolved to actual instants.
@@ -44,6 +47,13 @@ class PrayerScheduleEntry {
   bool get isObligatory => kind?.isObligatory ?? false;
 }
 
+final prayerServiceProvider = Provider<PrayerService>((ref) => PrayerService()..onInit());
+
+/// Bumped whenever the location or settings change, so anything showing
+/// times can rebuild without each screen having to subscribe separately.
+final prayerRevisionProvider =
+    NotifierProvider<RevisionNotifier, int>(RevisionNotifier.new);
+
 /// Owns the prayer module's location, calculation settings and the arithmetic
 /// that turns them into times.
 ///
@@ -52,19 +62,13 @@ class PrayerScheduleEntry {
 /// are correct regardless of which zone the phone is in; the screens render
 /// the wall clock, so a user checking Makkah's times from London sees Makkah's
 /// clock rather than their own.
-class PrayerService extends GetxService {
-  static PrayerService get to => Get.find();
-
-  /// Bumped whenever the location or settings change, so anything showing
-  /// times can rebuild without each screen having to subscribe separately.
-  final RxInt revision = 0.obs;
+class PrayerService {
+  static PrayerService get to => appContainer.read(prayerServiceProvider);
 
   PrayerLocation? _location;
   PrayerSettings? _settings;
 
-  @override
   void onInit() {
-    super.onInit();
     _location = StorageService.to.prayerLocation;
     _settings = StorageService.to.prayerSettings;
   }
@@ -84,13 +88,13 @@ class PrayerService extends GetxService {
   Future<void> setLocation(PrayerLocation newLocation) async {
     _location = newLocation;
     await StorageService.to.savePrayerLocation(newLocation);
-    revision.value++;
+    appContainer.read(prayerRevisionProvider.notifier).bump();
   }
 
   Future<void> setSettings(PrayerSettings newSettings) async {
     _settings = newSettings;
     await StorageService.to.savePrayerSettings(newSettings);
-    revision.value++;
+    appContainer.read(prayerRevisionProvider.notifier).bump();
   }
 
   /// Applies the calculation method the selected country's own authority

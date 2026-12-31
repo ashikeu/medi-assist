@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -15,12 +16,15 @@ import '../../models/activity_model.dart';
 import '../../models/medical_record_model.dart';
 import '../../models/prayer_reminder_model.dart';
 import '../../models/repeat_reminder_model.dart';
+import '../state/app_container.dart';
 
 enum BackupResult { success, cancelled, failed }
 
+final backupServiceProvider = Provider<BackupService>((ref) => BackupService());
+
 /// Export and import of all user data as a single JSON document.
-class BackupService extends GetxService {
-  static BackupService get to => Get.find();
+class BackupService {
+  static BackupService get to => appContainer.read(backupServiceProvider);
 
   static const int _backupFormatVersion = 1;
 

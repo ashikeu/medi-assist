@@ -2,18 +2,22 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import '../constants/app_constants.dart';
 import 'schedule_outcome.dart';
+import '../state/app_container.dart';
 
 // ─── Pending notification route key (for background taps) ────────────────────
 const String _kPendingRouteKey = 'pending_notification_route';
 
-class NotificationService extends GetxService {
-  static NotificationService get to => Get.find();
+final notificationServiceProvider = Provider<NotificationService>((ref) => NotificationService());
+
+class NotificationService {
+  static NotificationService get to => appContainer.read(notificationServiceProvider);
 
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();

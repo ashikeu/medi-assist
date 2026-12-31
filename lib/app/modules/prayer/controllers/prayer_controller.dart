@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/constants/app_constants.dart';
@@ -10,6 +11,7 @@ import '../../../../core/services/device_location_service.dart';
 import '../../../../core/services/prayer_service.dart';
 import '../../../../core/services/reminder_scheduler.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/state/app_container.dart';
 import '../../../../core/utils/app_utils.dart';
 import '../../../../core/widgets/reminder_failure_notice.dart';
 import '../../../../core/utils/id_generator.dart';
@@ -51,6 +53,7 @@ class PrayerController extends GetxController {
   final RxString currentPrayerId = ''.obs;
 
   Timer? _ticker;
+  ProviderSubscription<int>? _revisionSubscription;
 
   // ─── Calendar ─────────────────────────────────────────────────────────────
   /// First day of the month the calendar is showing.
@@ -118,12 +121,14 @@ class PrayerController extends GetxController {
 
     // Any change to the location or the calculation settings invalidates every
     // time on screen.
-    ever<int>(_prayer.revision, (_) => refreshAll());
+    _revisionSubscription = appContainer.listen<int>(
+        prayerRevisionProvider, (_, _) => refreshAll());
   }
 
   @override
   void onClose() {
     _ticker?.cancel();
+    _revisionSubscription?.close();
     latitudeController.dispose();
     longitudeController.dispose();
     offsetController.dispose();

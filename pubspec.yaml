@@ -42,6 +42,7 @@ dependencies:
   # Share Plus - for sharing backup files
   share_plus: ^10.1.2
   flutter_timezone: ^5.1.0
+  flutter_riverpod: ^3.5.0
 
 
 dev_dependencies:

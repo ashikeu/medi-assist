@@ -53,10 +53,12 @@ class AddEditMedicineView extends StatelessWidget {
               const SizedBox(height: 12),
 
               // ✅ Shared reusable widget — no more GridView.builder Obx bug
-              NotifTypeSelector(
-                selectedNotifType: controller.selectedNotifType,
-                onChanged: controller.setNotifType,
-                isDark: isDark,
+              Obx(
+                () => NotifTypeSelector(
+                  selectedNotifType: controller.selectedNotifType.value,
+                  onChanged: controller.setNotifType,
+                  isDark: isDark,
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -66,12 +68,14 @@ class AddEditMedicineView extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12, color: Colors.grey.shade500)),
               const SizedBox(height: 12),
-              AlarmSoundRow(
-                selected: controller.selectedAlarmSound,
-                onChanged: (sound) =>
-                    controller.selectedAlarmSound.value = sound,
-                isDark: isDark,
-                accent: AppColors.medicineColor,
+              Obx(
+                () => AlarmSoundRow(
+                  selected: controller.selectedAlarmSound.value,
+                  onChanged: (sound) =>
+                      controller.selectedAlarmSound.value = sound,
+                  isDark: isDark,
+                  accent: AppColors.medicineColor,
+                ),
               ),
               const SizedBox(height: 24),
 

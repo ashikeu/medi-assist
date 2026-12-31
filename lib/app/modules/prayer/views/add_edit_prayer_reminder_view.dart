@@ -55,10 +55,12 @@ class AddEditPrayerReminderView extends StatelessWidget {
           const SizedBox(height: 20),
           _sectionTitle('notif_type_label'.tr),
           const SizedBox(height: 10),
-          NotifTypeSelector(
-            selectedNotifType: controller.formNotifType,
-            onChanged: (type) => controller.formNotifType.value = type,
-            isDark: isDark,
+          Obx(
+            () => NotifTypeSelector(
+              selectedNotifType: controller.formNotifType.value,
+              onChanged: (type) => controller.formNotifType.value = type,
+              isDark: isDark,
+            ),
           ),
           const SizedBox(height: 20),
           _sectionTitle('prayer_reminder_behaviour'.tr),
@@ -67,11 +69,13 @@ class AddEditPrayerReminderView extends StatelessWidget {
           const SizedBox(height: 20),
           _sectionTitle('alarm_sound'.tr),
           const SizedBox(height: 10),
-          AlarmSoundRow(
-            selected: controller.formAlarmSound,
-            onChanged: (sound) => controller.formAlarmSound.value = sound,
-            isDark: isDark,
-            accent: AppColors.prayerColor,
+          Obx(
+            () => AlarmSoundRow(
+              selected: controller.formAlarmSound.value,
+              onChanged: (sound) => controller.formAlarmSound.value = sound,
+              isDark: isDark,
+              accent: AppColors.prayerColor,
+            ),
           ),
           const SizedBox(height: 20),
           _sectionTitle('prayer_reminder_wording'.tr),

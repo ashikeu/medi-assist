@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get_storage/get_storage.dart';
 import '../../models/medicine_model.dart';
 import '../../models/meal_model.dart';
@@ -11,6 +11,9 @@ import '../../models/prayer_reminder_model.dart';
 import '../../models/prayer_settings_model.dart';
 import '../../models/repeat_reminder_model.dart';
 import '../constants/app_constants.dart';
+import '../state/app_container.dart';
+
+final storageServiceProvider = Provider<StorageService>((ref) => StorageService()..onInit());
 
 /// StorageService uses TWO separate GetStorage boxes:
 ///
@@ -19,16 +22,14 @@ import '../constants/app_constants.dart';
 ///
 /// [_settingsBox] — stores app settings (first launch, service state, prefs)
 ///                  NEVER cleared — persists forever across data clears
-class StorageService extends GetxService {
-  static StorageService get to => Get.find();
+class StorageService {
+  static StorageService get to => appContainer.read(storageServiceProvider);
 
   // ─── Two isolated storage boxes ──────────────────────────────────────────────
   late final GetStorage _dataBox;
   late final GetStorage _settingsBox;
 
-  @override
   void onInit() {
-    super.onInit();
     _dataBox     = GetStorage();                              // default box
     _settingsBox = GetStorage(AppConstants.settingsBoxName);  // settings box
   }

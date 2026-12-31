@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:medi_assist/app.dart';
 import 'package:medi_assist/core/localization/app_locales.dart';
 import 'package:medi_assist/core/localization/app_translations.dart';
+import 'package:medi_assist/core/state/app_container.dart';
 
 /// The only file in these tests that knows which library runs the app shell.
 
@@ -16,7 +17,10 @@ void seedShell() {
 
 Widget rootWidget() => const MediAssistApp();
 
-void disposeShell() => Get.reset();
+void disposeShell() {
+  Get.reset();
+  resetAppContainer();
+}
 
 void goTo(String route, {Object? arguments}) =>
     Get.toNamed(route, arguments: arguments);

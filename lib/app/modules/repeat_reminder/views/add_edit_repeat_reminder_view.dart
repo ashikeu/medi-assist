@@ -71,10 +71,12 @@ class AddEditRepeatReminderView extends StatelessWidget {
               const SizedBox(height: 4),
               _hint('notif_type_question'.tr),
               const SizedBox(height: 12),
-              NotifTypeSelector(
-                selectedNotifType: controller.selectedNotifType,
-                onChanged: controller.setNotifType,
-                isDark: isDark,
+              Obx(
+                () => NotifTypeSelector(
+                  selectedNotifType: controller.selectedNotifType.value,
+                  onChanged: controller.setNotifType,
+                  isDark: isDark,
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -767,11 +769,13 @@ class AddEditRepeatReminderView extends StatelessWidget {
           const SizedBox(height: 4),
           _hint('alarm_sound_form_hint'.tr),
           const SizedBox(height: 12),
-          AlarmSoundRow(
-            selected: controller.selectedAlarmSound,
-            onChanged: (sound) => controller.selectedAlarmSound.value = sound,
-            isDark: isDark,
-            accent: AppColors.repeatColor,
+          Obx(
+            () => AlarmSoundRow(
+              selected: controller.selectedAlarmSound.value,
+              onChanged: (sound) => controller.selectedAlarmSound.value = sound,
+              isDark: isDark,
+              accent: AppColors.repeatColor,
+            ),
           ),
           const SizedBox(height: 12),
           _switchTile(

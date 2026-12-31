@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -10,6 +11,8 @@ import '../../models/alarm_sound_model.dart';
 import '../constants/app_constants.dart';
 import '../utils/id_generator.dart';
 import 'storage_service.dart';
+import '../state/app_container.dart';
+import '../state/live_notifier.dart';
 
 /// Why importing a sound did not produce one.
 enum SoundImportFailure {
@@ -40,6 +43,12 @@ class SoundImportResult {
   bool get wasCancelled => failure == SoundImportFailure.cancelled;
 }
 
+final alarmSoundServiceProvider = Provider<AlarmSoundService>((ref) => AlarmSoundService());
+
+/// Bumped when the library changes, so open pickers repaint.
+final alarmSoundRevisionProvider =
+    NotifierProvider<RevisionNotifier, int>(RevisionNotifier.new);
+
 /// Picking, importing, previewing and remembering alarm sounds.
 ///
 /// Every imported sound is **copied into the app's documents directory** and
@@ -47,8 +56,8 @@ class SoundImportResult {
 /// why; the short version is that neither a `content://` ringtone URI nor a
 /// path into shared storage is still readable from the broadcast receiver that
 /// re-arms alarms days later, with no Flutter engine and no URI grant.
-class AlarmSoundService extends GetxService {
-  static AlarmSoundService get to => Get.find();
+class AlarmSoundService {
+  static AlarmSoundService get to => appContainer.read(alarmSoundServiceProvider);
 
   static const MethodChannel _channel =
       MethodChannel('com.softechlimited.medi_assist_app/sound');
@@ -82,9 +91,6 @@ class AlarmSoundService extends GetxService {
     }
   }
 
-  /// Bumped when the library changes, so open pickers repaint.
-  final RxInt revision = 0.obs;
-
   // ─── The global default ───────────────────────────────────────────────────
 
   /// The sound used by any reminder that does not name its own.
@@ -92,7 +98,7 @@ class AlarmSoundService extends GetxService {
 
   Future<void> setDefaultSound(AlarmSound sound) async {
     await StorageService.to.setDefaultAlarmSound(sound);
-    revision.value++;
+    appContainer.read(alarmSoundRevisionProvider.notifier).bump();
   }
 
   /// Resolves a reminder's stored choice, falling back to the global default.
@@ -299,7 +305,7 @@ class AlarmSoundService extends GetxService {
       ..insert(0, sound);
 
     await StorageService.to.saveAlarmSoundLibrary(entries);
-    revision.value++;
+    appContainer.read(alarmSoundRevisionProvider.notifier).bump();
     return sound;
   }
 
@@ -329,7 +335,7 @@ class AlarmSoundService extends GetxService {
     if (defaultSound.path == sound.path) {
       await setDefaultSound(AlarmSound.appDefault);
     }
-    revision.value++;
+    appContainer.read(alarmSoundRevisionProvider.notifier).bump();
   }
 
   String _relativeToDocuments(String absolutePath) {

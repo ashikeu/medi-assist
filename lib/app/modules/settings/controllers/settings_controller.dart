@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 
 import '../../../../core/services/alarm_sound_service.dart';
@@ -7,6 +8,7 @@ import '../../../../core/services/permission_service.dart';
 import '../../../../core/services/prayer_service.dart';
 import '../../../../core/services/reminder_scheduler.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/state/app_container.dart';
 import '../../../../core/services/backup_service.dart';
 import '../../../../core/utils/app_utils.dart';
 import '../../../../core/widgets/reminder_failure_notice.dart';
@@ -60,6 +62,8 @@ class SettingsController extends GetxController {
   final RxBool followSilentMode = false.obs;
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────────
+  ProviderSubscription<int>? _prayerRevisionSubscription;
+
   @override
   void onInit() {
     super.onInit();
@@ -139,6 +143,7 @@ class SettingsController extends GetxController {
   void onClose() {
     // Ends any preview, which also puts the phone's alarm volume back.
     AlarmSoundService.to.stopPreview();
+    _prayerRevisionSubscription?.close();
     super.onClose();
   }
 
@@ -147,7 +152,8 @@ class SettingsController extends GetxController {
     super.onReady();
     // The location screen is reached from here, so refresh the row's label
     // when this screen becomes visible again.
-    ever<int>(PrayerService.to.revision, (_) {
+    _prayerRevisionSubscription =
+        appContainer.listen<int>(prayerRevisionProvider, (_, _) {
       prayerLocationLabel.value = PrayerService.to.location.displayName;
     });
   }

@@ -2,8 +2,9 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
+import '../state/app_container.dart';
 
 /// Why a location request did not produce a coordinate.
 enum LocationFailure {
@@ -44,6 +45,8 @@ class DeviceLocationResult {
   bool get isSuccess => failure == null && latitude != null && longitude != null;
 }
 
+final deviceLocationServiceProvider = Provider<DeviceLocationService>((ref) => DeviceLocationService());
+
 /// A single GPS fix, on demand.
 ///
 /// Implemented over the platform's own `LocationManager` through the
@@ -51,8 +54,8 @@ class DeviceLocationResult {
 /// one coordinate when the user taps a button, never a stream and never
 /// anything in the background, and a dependency that can do continuous
 /// tracking would be a larger permission surface than the feature needs.
-class DeviceLocationService extends GetxService {
-  static DeviceLocationService get to => Get.find();
+class DeviceLocationService {
+  static DeviceLocationService get to => appContainer.read(deviceLocationServiceProvider);
 
   static const MethodChannel _channel =
       MethodChannel('com.softechlimited.medi_assist_app/location');
