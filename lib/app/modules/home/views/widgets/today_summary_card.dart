@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import '../../../../../core/localization/localized_digits.dart';
 import '../../controllers/home_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
 
 class TodaySummaryCard extends StatelessWidget {
   final HomeController controller;
@@ -61,32 +62,38 @@ class TodaySummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
 
-            // ✅ Obx now reads actual Rx observables — no more GetX error
             // Six items don't fit one row on a phone, so two rows of three:
             // the four health modules lead, the lifestyle ones close it.
-            Obx(() {
-              final showPrayer = controller.prayerModuleEnabled.value;
+            LiveConsumer(builder: (ref) {
+              ref.watch(homeControllerProvider.select(
+                  (s) => (
+                    s.prayerModuleEnabled, s.activeMedicineCount,
+                    s.activeMealCount, s.activeActivityCount,
+                    s.totalRecordsCount, s.activeRepeatCount,
+                    s.activePrayerCount
+                  )));
+              final showPrayer = controller.prayerModuleEnabled;
               return Column(
                 children: [
                   Row(
                     children: [
                       _SummaryItem(
                         label: 'summary_medicines'.tr,
-                        count: controller.activeMedicineCount.value,
+                        count: controller.activeMedicineCount,
                         icon: Icons.medication_rounded,
                         color: AppColors.medicineColor,
                       ),
                       _SummaryDivider(),
                       _SummaryItem(
                         label: 'summary_meals'.tr,
-                        count: controller.activeMealCount.value,
+                        count: controller.activeMealCount,
                         icon: Icons.restaurant_rounded,
                         color: AppColors.mealColor,
                       ),
                       _SummaryDivider(),
                       _SummaryItem(
                         label: 'summary_activities'.tr,
-                        count: controller.activeActivityCount.value,
+                        count: controller.activeActivityCount,
                         icon: Icons.directions_run_rounded,
                         color: AppColors.activityColor,
                       ),
@@ -103,14 +110,14 @@ class TodaySummaryCard extends StatelessWidget {
                     children: [
                       _SummaryItem(
                         label: 'summary_records'.tr,
-                        count: controller.totalRecordsCount.value,
+                        count: controller.totalRecordsCount,
                         icon: Icons.monitor_heart_rounded,
                         color: AppColors.medicalColor,
                       ),
                       _SummaryDivider(),
                       _SummaryItem(
                         label: 'summary_repeating'.tr,
-                        count: controller.activeRepeatCount.value,
+                        count: controller.activeRepeatCount,
                         icon: Icons.repeat_rounded,
                         color: AppColors.repeatColor,
                       ),
@@ -118,7 +125,7 @@ class TodaySummaryCard extends StatelessWidget {
                       if (showPrayer)
                         _SummaryItem(
                           label: 'summary_prayer'.tr,
-                          count: controller.activePrayerCount.value,
+                          count: controller.activePrayerCount,
                           icon: Icons.mosque_rounded,
                           color: AppColors.prayerColor,
                         )

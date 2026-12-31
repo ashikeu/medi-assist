@@ -1,6 +1,5 @@
 import 'package:get/get.dart';
 
-import '../modules/home/bindings/home_binding.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/medicine/views/medicine_list_view.dart';
 import '../modules/medicine/views/add_edit_medicine_view.dart';
@@ -11,7 +10,6 @@ import '../modules/medical_records/views/medical_record_detail_view.dart';
 import '../modules/medical_records/views/add_edit_medical_record_view.dart';
 import '../modules/activity/views/activity_list_view.dart';
 import '../modules/activity/views/add_edit_activity_view.dart';
-import '../modules/prayer/bindings/prayer_binding.dart';
 import '../modules/prayer/views/add_edit_custom_prayer_view.dart';
 import '../modules/prayer/views/add_edit_prayer_reminder_view.dart';
 import '../modules/prayer/views/prayer_calendar_view.dart';
@@ -22,7 +20,6 @@ import '../modules/prayer/views/prayer_times_view.dart';
 import '../modules/repeat_reminder/views/add_edit_repeat_reminder_view.dart';
 import '../modules/repeat_reminder/views/repeat_reminder_list_view.dart';
 import '../modules/settings/views/settings_view.dart';
-import '../modules/settings/bindings/settings_binding.dart';
 import '../modules/splash/views/splash_view.dart';
 
 part 'app_routes.dart';
@@ -41,7 +38,6 @@ class AppPages {
     GetPage(
       name: Routes.home,
       page: () => const HomeView(),
-      binding: HomeBinding(),
       transition: Transition.fadeIn,
     ),
     GetPage(
@@ -92,43 +88,36 @@ class AppPages {
     GetPage(
       name: Routes.prayer,
       page: () => const PrayerTimesView(),
-      binding: PrayerBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.prayerCalendar,
       page: () => const PrayerCalendarView(),
-      binding: PrayerBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.prayerLocation,
       page: () => const PrayerLocationView(),
-      binding: PrayerBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.prayerSettings,
       page: () => const PrayerSettingsView(),
-      binding: PrayerBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.prayerReminders,
       page: () => const PrayerRemindersView(),
-      binding: PrayerBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.addEditPrayerReminder,
       page: () => const AddEditPrayerReminderView(),
-      binding: PrayerBinding(),
       transition: Transition.downToUp,
     ),
     GetPage(
       name: Routes.addEditCustomPrayer,
       page: () => const AddEditCustomPrayerView(),
-      binding: PrayerBinding(),
       transition: Transition.downToUp,
     ),
     GetPage(
@@ -144,7 +133,6 @@ class AppPages {
     GetPage(
       name: Routes.settings,
       page: () => const SettingsView(),
-      binding: SettingsBinding(),
       transition: Transition.rightToLeft,
     ),
   ];

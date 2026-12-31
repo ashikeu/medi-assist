@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/home_controller.dart';
+import '../../../../../core/state/app_container.dart';
 
 class ModuleCard extends StatefulWidget {
   final String title;
@@ -97,7 +98,7 @@ class _ModuleCardState extends State<ModuleCard>
           await Get.toNamed(widget.route);
           // The dashboard counters are read once on init, so without this a
           // medicine added on the next screen leaves a stale count behind.
-          if (Get.isRegistered<HomeController>()) {
+          if (appContainer.exists(homeControllerProvider)) {
             HomeController.to.refreshCounts();
           }
         },

@@ -8,15 +8,16 @@ import '../../../routes/app_pages.dart';
 import '../controllers/prayer_controller.dart';
 import 'widgets/next_prayer_card.dart';
 import 'widgets/prayer_row_tile.dart';
+import '../../../../core/state/live_consumer.dart';
 
 /// The prayer module's home: today's schedule, the countdown to the next
 /// prayer, and the way in to everything else.
-class PrayerTimesView extends StatelessWidget {
+class PrayerTimesView extends LiveConsumerWidget {
   const PrayerTimesView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -121,12 +122,14 @@ class PrayerTimesView extends StatelessWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Obx(
-                () => Column(
+              child: LiveConsumer(builder: (ref) {
+                ref.watch(prayerControllerProvider.select(
+                    (s) => (s.locationLabel, s.methodLabel)));
+                return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      controller.locationLabel.value,
+                      controller.locationLabel,
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -137,8 +140,8 @@ class PrayerTimesView extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       controller.usesForeignTimeZone
-                          ? '${controller.methodLabel.value} • ${controller.timeZoneLabel}'
-                          : controller.methodLabel.value,
+                          ? '${controller.methodLabel} • ${controller.timeZoneLabel}'
+                          : controller.methodLabel,
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade500,
@@ -147,8 +150,8 @@ class PrayerTimesView extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
-                ),
-              ),
+                );
+              }),
             ),
             Icon(Icons.arrow_forward_ios_rounded,
                 size: 14, color: Colors.grey.shade400),
@@ -164,8 +167,9 @@ class PrayerTimesView extends StatelessWidget {
     PrayerController controller,
     bool isDark,
   ) {
-    return Obx(() {
-      final date = controller.selectedDate.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(prayerControllerProvider.select((s) => s.selectedDate));
+      final date = controller.selectedDate;
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         decoration: BoxDecoration(
@@ -224,7 +228,7 @@ class PrayerTimesView extends StatelessWidget {
 
   Future<void> _pickDate(
       BuildContext context, PrayerController controller) async {
-    final current = controller.selectedDate.value;
+    final current = controller.selectedDate;
     final picked = await showDatePicker(
       context: context,
       initialDate: current,
@@ -236,13 +240,12 @@ class PrayerTimesView extends StatelessWidget {
 
   // ─── Schedule ─────────────────────────────────────────────────────────────
   Widget _buildScheduleList(PrayerController controller, bool isDark) {
-    return Obx(() {
-      // Eager `.map().toList()` rather than a ListView.builder: a lazy
-      // itemBuilder runs after Obx has stopped recording dependencies, so the
-      // list would never rebuild when the schedule changes.
+    return LiveConsumer(builder: (ref) {
+      ref.watch(prayerControllerProvider.select(
+          (s) => (s.schedule, s.currentPrayerId, s.nextPrayerId, s.reminders)));
       final rows = controller.schedule.toList();
-      final currentId = controller.currentPrayerId.value;
-      final nextId = controller.nextPrayerId.value;
+      final currentId = controller.currentPrayerId;
+      final nextId = controller.nextPrayerId;
 
       return Column(
         children: rows

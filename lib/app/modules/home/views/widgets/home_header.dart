@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import '../../../../routes/app_pages.dart';
 import '../../controllers/home_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
 
 class HomeHeader extends StatelessWidget {
   final HomeController controller;
@@ -64,14 +65,18 @@ class HomeHeader extends StatelessWidget {
                       Row(
                         children: [
                           // Reminder reliability indicator
-                          Obx(() => _ServiceDot(
+                          LiveConsumer(builder: (ref) {
+                            ref.watch(homeControllerProvider.select(
+                                (s) => s.permissionStatus));
+                            return _ServiceDot(
                                 isRunning:
                                     (controller.permissionStatus['exactAlarm'] ??
                                             false) &&
                                         (controller.permissionStatus[
                                                 'notification'] ??
                                             false),
-                              )),
+                              );
+                          }),
                           const SizedBox(width: 8),
                           // Settings button
                           GestureDetector(
@@ -98,16 +103,18 @@ class HomeHeader extends StatelessWidget {
                   const SizedBox(height: 24),
 
                   // Greeting
-                  Obx(
-                    () => Text(
-                      controller.greeting.value,
+                  LiveConsumer(builder: (ref) {
+                    ref.watch(homeControllerProvider.select(
+                        (s) => s.greeting));
+                    return Text(
+                      controller.greeting,
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.85),
                         fontSize: 15,
                         fontWeight: FontWeight.w400,
                       ),
-                    ),
-                  ),
+                    );
+                  }),
                   const SizedBox(height: 4),
                   Text(
                     'header_stay_healthy'.tr,

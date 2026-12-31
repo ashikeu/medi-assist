@@ -221,8 +221,6 @@ class _AlarmSoundSheetState extends State<_AlarmSoundSheet> {
                   ),
                   if (library.isNotEmpty) ...[
                     _buildSectionLabel('alarm_sound_your_sounds'.tr),
-                    // Eager `.map().toList()` — a lazy builder inside Obx would
-                    // not register as a dependency.
                     ...library.map((sound) => _buildOption(
                           sound: sound,
                           label: sound.displayLabel,

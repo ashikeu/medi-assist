@@ -6,15 +6,16 @@ import '../../../../core/localization/localized_digits.dart';
 import '../../../../core/prayer/calculation_params.dart';
 import '../../../../models/prayer_settings_model.dart';
 import '../controllers/prayer_controller.dart';
+import '../../../../core/state/live_consumer.dart';
 
 /// Calculation method, madhab, high-latitude rule, twilight angles and the
 /// per-prayer minute adjustments.
-class PrayerSettingsView extends StatelessWidget {
+class PrayerSettingsView extends LiveConsumerWidget {
   const PrayerSettingsView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -33,10 +34,8 @@ class PrayerSettingsView extends StatelessWidget {
           ),
         ],
       ),
-      body: Obx(() {
-        // One dependency for the whole screen: every control below reads the
-        // same settings object, which is replaced wholesale on each change.
-        controller.methodLabel.value;
+      body: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select((s) => s.methodLabel));
         final settings = controller.settings;
 
         return ListView(
@@ -98,10 +97,12 @@ class PrayerSettingsView extends StatelessWidget {
   Widget _buildModuleToggle(PrayerController controller, bool isDark) {
     return _card(
       isDark: isDark,
-      child: Obx(
-        () => SwitchListTile.adaptive(
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => s.moduleEnabled));
+        return SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
-          value: controller.moduleEnabled.value,
+          value: controller.moduleEnabled,
           onChanged: controller.setModuleEnabled,
           activeThumbColor: AppColors.prayerColor,
           title: Text(
@@ -112,8 +113,8 @@ class PrayerSettingsView extends StatelessWidget {
             'prayer_module_enabled_detail'.tr,
             style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
           ),
-        ),
-      ),
+        );
+      }),
     );
   }
 
@@ -127,8 +128,6 @@ class PrayerSettingsView extends StatelessWidget {
       isDark: isDark,
       child: Column(
         children: [
-          // Eager list: CalculationMethod.values is a dozen entries, and a
-          // lazy builder inside Obx would not be tracked.
           ...CalculationMethod.values.map(
             (method) => _radioRow(
               label: method.nameKey.tr,

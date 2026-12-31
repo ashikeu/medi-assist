@@ -9,15 +9,16 @@ import '../../../../core/widgets/alarm_sound_picker.dart';
 import '../../../../core/widgets/notif_type_selector.dart';
 import '../controllers/prayer_controller.dart';
 import 'prayer_reminders_view.dart';
+import '../../../../core/state/live_consumer.dart';
 
 /// Add or edit one reminder: which prayer, how far before or after it, how it
 /// should announce itself, and what it should say.
-class AddEditPrayerReminderView extends StatelessWidget {
+class AddEditPrayerReminderView extends LiveConsumerWidget {
   const AddEditPrayerReminderView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEditing = controller.editingReminder != null;
 
@@ -55,13 +56,15 @@ class AddEditPrayerReminderView extends StatelessWidget {
           const SizedBox(height: 20),
           _sectionTitle('notif_type_label'.tr),
           const SizedBox(height: 10),
-          Obx(
-            () => NotifTypeSelector(
-              selectedNotifType: controller.formNotifType.value,
-              onChanged: (type) => controller.formNotifType.value = type,
+          LiveConsumer(builder: (ref) {
+            ref.watch(prayerControllerProvider.select(
+                (s) => s.formNotifType));
+            return NotifTypeSelector(
+              selectedNotifType: controller.formNotifType,
+              onChanged: (type) => controller.formNotifType = type,
               isDark: isDark,
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 20),
           _sectionTitle('prayer_reminder_behaviour'.tr),
           const SizedBox(height: 10),
@@ -69,14 +72,16 @@ class AddEditPrayerReminderView extends StatelessWidget {
           const SizedBox(height: 20),
           _sectionTitle('alarm_sound'.tr),
           const SizedBox(height: 10),
-          Obx(
-            () => AlarmSoundRow(
-              selected: controller.formAlarmSound.value,
-              onChanged: (sound) => controller.formAlarmSound.value = sound,
+          LiveConsumer(builder: (ref) {
+            ref.watch(prayerControllerProvider.select(
+                (s) => s.formAlarmSound));
+            return AlarmSoundRow(
+              selected: controller.formAlarmSound,
+              onChanged: (sound) => controller.formAlarmSound = sound,
               isDark: isDark,
               accent: AppColors.prayerColor,
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 20),
           _sectionTitle('prayer_reminder_wording'.tr),
           const SizedBox(height: 10),
@@ -118,15 +123,16 @@ class AddEditPrayerReminderView extends StatelessWidget {
 
     return _card(
       isDark: isDark,
-      child: Obx(() {
-        final selected = controller.formPrayerId.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select((s) => s.formPrayerId));
+        final selected = controller.formPrayerId;
         return Wrap(
           spacing: 8,
           runSpacing: 8,
           children: targets.map((entry) {
             final isSelected = entry.id == selected;
             return GestureDetector(
-              onTap: () => controller.formPrayerId.value = entry.id,
+              onTap: () => controller.formPrayerId = entry.id,
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -178,8 +184,12 @@ class AddEditPrayerReminderView extends StatelessWidget {
   ) {
     return _card(
       isDark: isDark,
-      child: Obx(() {
-        final usesExact = controller.formUsesExactTime.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (
+              s.formUsesExactTime, s.formExactTime, s.formOffsetMinutes
+            )));
+        final usesExact = controller.formUsesExactTime;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,7 +201,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
                     label: 'prayer_timing_relative'.tr,
                     selected: !usesExact,
                     isDark: isDark,
-                    onTap: () => controller.formUsesExactTime.value = false,
+                    onTap: () => controller.formUsesExactTime = false,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -200,7 +210,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
                     label: 'prayer_timing_exact'.tr,
                     selected: usesExact,
                     isDark: isDark,
-                    onTap: () => controller.formUsesExactTime.value = true,
+                    onTap: () => controller.formUsesExactTime = true,
                   ),
                 ),
               ],
@@ -256,7 +266,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
     PrayerController controller,
     bool isDark,
   ) {
-    final time = controller.formExactTime.value;
+    final time = controller.formExactTime;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,7 +278,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
               initialTime: time,
               helpText: 'prayer_timing_exact'.tr,
             );
-            if (picked != null) controller.formExactTime.value = picked;
+            if (picked != null) controller.formExactTime = picked;
           },
           borderRadius: BorderRadius.circular(12),
           child: Container(
@@ -319,7 +329,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
 
   // ─── Offset ───────────────────────────────────────────────────────────────
   Widget _buildOffsetPicker(PrayerController controller) {
-    final offset = controller.formOffsetMinutes.value;
+    final offset = controller.formOffsetMinutes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -347,7 +357,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
           children: AppConstants.prayerOffsetPresets.map((preset) {
             final isSelected = preset == offset;
             return GestureDetector(
-              onTap: () => controller.formOffsetMinutes.value = preset,
+              onTap: () => controller.formOffsetMinutes = preset,
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -380,7 +390,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
           activeColor: AppColors.prayerColor,
           label: offsetLabel(offset),
           onChanged: (value) =>
-              controller.formOffsetMinutes.value = value.round(),
+              controller.formOffsetMinutes = value.round(),
         ),
       ],
     );
@@ -396,17 +406,22 @@ class AddEditPrayerReminderView extends StatelessWidget {
   Widget _buildBehaviourCard(PrayerController controller, bool isDark) {
     return _card(
       isDark: isDark,
-      child: Obx(() {
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (
+              s.formNotifType, s.formPlaySound, s.formVibrate,
+              s.formLoopAudio, s.formActive
+            )));
         final usesAlarm =
-            controller.formNotifType.value == AppConstants.notifTypeAlarm ||
-                controller.formNotifType.value == AppConstants.notifTypeBoth;
+            controller.formNotifType == AppConstants.notifTypeAlarm ||
+                controller.formNotifType == AppConstants.notifTypeBoth;
 
         return Column(
           children: [
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              value: controller.formPlaySound.value,
-              onChanged: (value) => controller.formPlaySound.value = value,
+              value: controller.formPlaySound,
+              onChanged: (value) => controller.formPlaySound = value,
               activeThumbColor: AppColors.prayerColor,
               title: Text('prayer_play_sound'.tr,
                   style: const TextStyle(
@@ -418,8 +433,8 @@ class AddEditPrayerReminderView extends StatelessWidget {
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              value: controller.formVibrate.value,
-              onChanged: (value) => controller.formVibrate.value = value,
+              value: controller.formVibrate,
+              onChanged: (value) => controller.formVibrate = value,
               activeThumbColor: AppColors.prayerColor,
               title: Text('prayer_vibrate'.tr,
                   style: const TextStyle(
@@ -431,12 +446,12 @@ class AddEditPrayerReminderView extends StatelessWidget {
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              value: usesAlarm && controller.formLoopAudio.value,
+              value: usesAlarm && controller.formLoopAudio,
               // Looping is a property of the ringing alarm, so it means
               // nothing for a plain notification — disabled rather than hidden
               // so it is clear what switching to an alarm would give you.
               onChanged: usesAlarm
-                  ? (value) => controller.formLoopAudio.value = value
+                  ? (value) => controller.formLoopAudio = value
                   : null,
               activeThumbColor: AppColors.prayerColor,
               title: Text('prayer_loop_audio'.tr,
@@ -451,8 +466,8 @@ class AddEditPrayerReminderView extends StatelessWidget {
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              value: controller.formActive.value,
-              onChanged: (value) => controller.formActive.value = value,
+              value: controller.formActive,
+              onChanged: (value) => controller.formActive = value,
               activeThumbColor: AppColors.secondary,
               title: Text('prayer_reminder_active'.tr,
                   style: const TextStyle(
@@ -510,11 +525,12 @@ class AddEditPrayerReminderView extends StatelessWidget {
   }
 
   Widget _buildSaveButton(PrayerController controller, bool isEditing) {
-    return Obx(
-      () => SizedBox(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(prayerControllerProvider.select((s) => s.isBusy));
+      return SizedBox(
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: controller.isBusy.value ? null : controller.saveReminder,
+          onPressed: controller.isBusy ? null : controller.saveReminder,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.prayerColor,
             foregroundColor: Colors.white,
@@ -522,7 +538,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: controller.isBusy.value
+          child: controller.isBusy
               ? const SizedBox(
                   width: 20,
                   height: 20,
@@ -537,7 +553,7 @@ class AddEditPrayerReminderView extends StatelessWidget {
                       fontSize: 15, fontWeight: FontWeight.w700),
                 ),
         ),
-      ),
-    );
+      );
+    });
   }
 }

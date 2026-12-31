@@ -22,44 +22,142 @@ import '../../home/controllers/home_controller.dart';
 import '../../meal/controllers/meal_controller.dart';
 import '../../medical_records/controllers/medical_records_controller.dart';
 import '../../medicine/controllers/medicine_controller.dart';
+import '../../../../core/state/live_notifier.dart';
 
-class SettingsController extends GetxController {
-  static SettingsController get to => Get.find();
+/// What the Settings screens show.
+@immutable
+class SettingsState {
+  const SettingsState({
+    this.isLoadingPermissions = false,
+    this.permissionStatus = const {},
+    this.pendingNotifCount = 0,
+    this.snoozeMinutes = AppConstants.defaultSnoozeMinutes,
+    this.temperatureUnit = AppConstants.defaultTemperatureUnit,
+    this.weightUnit = AppConstants.defaultWeightUnit,
+    required this.languageTag,
+    this.prayerLocationLabel = '',
+    this.defaultAlarmSound,
+    this.alarmVolume = AppConstants.defaultAlarmVolume,
+    this.followSilentMode = false,
+  });
 
   // ─── Observable state ────────────────────────────────────────────────────────
-  final RxBool isLoadingPermissions  = false.obs;
-  final RxMap<String, bool> permissionStatus = <String, bool>{}.obs;
-  final RxInt  pendingNotifCount     = 0.obs;
-  // ✅ Persisted snooze preference
-  final RxInt  snoozeMinutes         = AppConstants.defaultSnoozeMinutes.obs;
+  final bool isLoadingPermissions;
+
+  final Map<String, bool> permissionStatus;
+  final int pendingNotifCount;
+  final int snoozeMinutes;
 
   /// Unit body temperature is shown and typed in (Fahrenheit by default).
-  final RxString temperatureUnit = AppConstants.defaultTemperatureUnit.obs;
+  final String temperatureUnit;
 
   /// Unit body weight is shown and typed in (kilograms by default).
-  final RxString weightUnit = AppConstants.defaultWeightUnit.obs;
+  final String weightUnit;
 
   /// Language tag currently in effect, e.g. `bn_BD`.
   ///
   /// `Get.locale` is the real source of truth; this mirrors it so the picker
   /// can repaint its tick the instant a row is tapped.
-  final RxString languageTag = AppLocales.fallback.tag.obs;
+  final String languageTag;
 
   /// The prayer location, as the Settings row shows it. Mirrored into an
   /// observable so the row updates the moment the user picks somewhere new
   /// and comes back, without this screen having to be rebuilt from scratch.
-  final RxString prayerLocationLabel = ''.obs;
+  final String prayerLocationLabel;
 
   /// The app-wide default alarm sound, as an observable the picker row can
   /// drive directly. It is never null here — this *is* the default, so it has
   /// nothing to inherit from.
-  final Rx<AlarmSound?> defaultAlarmSound = Rx<AlarmSound?>(null);
+  final AlarmSound? defaultAlarmSound;
 
   /// Alarm loudness, 0.1–1.0. Tracks the slider live; persisted on release.
-  final RxDouble alarmVolume = AppConstants.defaultAlarmVolume.obs;
+  final double alarmVolume;
 
   /// Silence notifications and alarms while the phone is on silent/vibrate.
-  final RxBool followSilentMode = false.obs;
+  final bool followSilentMode;
+
+  SettingsState copyWith({
+    bool? isLoadingPermissions,
+    Map<String, bool>? permissionStatus,
+    int? pendingNotifCount,
+    int? snoozeMinutes,
+    String? temperatureUnit,
+    String? weightUnit,
+    String? languageTag,
+    String? prayerLocationLabel,
+    AlarmSound? Function()? defaultAlarmSound,
+    double? alarmVolume,
+    bool? followSilentMode,
+  }) =>
+      SettingsState(
+        isLoadingPermissions: isLoadingPermissions ?? this.isLoadingPermissions,
+        permissionStatus: permissionStatus ?? this.permissionStatus,
+        pendingNotifCount: pendingNotifCount ?? this.pendingNotifCount,
+        snoozeMinutes: snoozeMinutes ?? this.snoozeMinutes,
+        temperatureUnit: temperatureUnit ?? this.temperatureUnit,
+        weightUnit: weightUnit ?? this.weightUnit,
+        languageTag: languageTag ?? this.languageTag,
+        prayerLocationLabel: prayerLocationLabel ?? this.prayerLocationLabel,
+        defaultAlarmSound: defaultAlarmSound != null
+            ? defaultAlarmSound()
+            : this.defaultAlarmSound,
+        alarmVolume: alarmVolume ?? this.alarmVolume,
+        followSilentMode: followSilentMode ?? this.followSilentMode,
+      );
+}
+
+final settingsControllerProvider =
+    NotifierProvider.autoDispose<SettingsController, SettingsState>(
+        SettingsController.new);
+
+class SettingsController extends LiveNotifier<SettingsState> {
+  static SettingsController get to =>
+      appContainer.read(settingsControllerProvider.notifier);
+
+  @override
+  SettingsState get initialState => SettingsState(
+        languageTag: AppLocales.fallback.tag,
+      );
+
+  bool get isLoadingPermissions => state.isLoadingPermissions;
+  set isLoadingPermissions(bool value) =>
+      state = state.copyWith(isLoadingPermissions: value);
+
+  Map<String, bool> get permissionStatus => state.permissionStatus;
+  set permissionStatus(Map<String, bool> value) =>
+      state = state.copyWith(permissionStatus: value);
+
+  int get pendingNotifCount => state.pendingNotifCount;
+  set pendingNotifCount(int value) =>
+      state = state.copyWith(pendingNotifCount: value);
+
+  int get snoozeMinutes => state.snoozeMinutes;
+  set snoozeMinutes(int value) => state = state.copyWith(snoozeMinutes: value);
+
+  String get temperatureUnit => state.temperatureUnit;
+  set temperatureUnit(String value) =>
+      state = state.copyWith(temperatureUnit: value);
+
+  String get weightUnit => state.weightUnit;
+  set weightUnit(String value) => state = state.copyWith(weightUnit: value);
+
+  String get languageTag => state.languageTag;
+  set languageTag(String value) => state = state.copyWith(languageTag: value);
+
+  String get prayerLocationLabel => state.prayerLocationLabel;
+  set prayerLocationLabel(String value) =>
+      state = state.copyWith(prayerLocationLabel: value);
+
+  AlarmSound? get defaultAlarmSound => state.defaultAlarmSound;
+  set defaultAlarmSound(AlarmSound? value) =>
+      state = state.copyWith(defaultAlarmSound: () => value);
+
+  double get alarmVolume => state.alarmVolume;
+  set alarmVolume(double value) => state = state.copyWith(alarmVolume: value);
+
+  bool get followSilentMode => state.followSilentMode;
+  set followSilentMode(bool value) =>
+      state = state.copyWith(followSilentMode: value);
 
   // ─── Lifecycle ───────────────────────────────────────────────────────────────
   ProviderSubscription<int>? _prayerRevisionSubscription;
@@ -74,14 +172,14 @@ class SettingsController extends GetxController {
   // ─── Load persisted settings from storage on every open ──────────────────────
   // ✅ This ensures settings are NEVER reset — always loaded from persistent storage
   void _loadPersistedSettings() {
-    snoozeMinutes.value = StorageService.to.snoozeMinutes;
-    temperatureUnit.value = StorageService.to.temperatureUnit;
-    weightUnit.value = StorageService.to.weightUnit;
-    languageTag.value = AppLocales.current.tag;
-    prayerLocationLabel.value = PrayerService.to.location.displayName;
-    defaultAlarmSound.value = AlarmSoundService.to.defaultSound;
-    alarmVolume.value = StorageService.to.alarmVolume;
-    followSilentMode.value = StorageService.to.followSilentMode;
+    snoozeMinutes = StorageService.to.snoozeMinutes;
+    temperatureUnit = StorageService.to.temperatureUnit;
+    weightUnit = StorageService.to.weightUnit;
+    languageTag = AppLocales.current.tag;
+    prayerLocationLabel = PrayerService.to.location.displayName;
+    defaultAlarmSound = AlarmSoundService.to.defaultSound;
+    alarmVolume = StorageService.to.alarmVolume;
+    followSilentMode = StorageService.to.followSilentMode;
     // Restore any other persisted settings here
   }
 
@@ -93,7 +191,7 @@ class SettingsController extends GetxController {
   /// the same reason a language change reschedules everything.
   Future<void> setDefaultAlarmSound(AlarmSound? sound) async {
     final chosen = sound ?? AlarmSound.appDefault;
-    defaultAlarmSound.value = chosen;
+    defaultAlarmSound = chosen;
     await AlarmSoundService.to.setDefaultSound(chosen);
     await ReminderScheduler.rescheduleAllFromStorage(force: true);
     AppUtils.showSuccess(
@@ -107,7 +205,7 @@ class SettingsController extends GetxController {
   /// they are all re-armed with it.
   Future<void> setAlarmVolume(double volume) async {
     final level = volume.clamp(AppConstants.minAlarmVolume, 1.0);
-    alarmVolume.value = level;
+    alarmVolume = level;
     if (level == StorageService.to.alarmVolume) return;
     await StorageService.to.setAlarmVolume(level);
     await ReminderScheduler.rescheduleAllFromStorage(force: true);
@@ -122,8 +220,8 @@ class SettingsController extends GetxController {
   /// the other mode's set is swapped in), and every scheduled notification,
   /// which names its channel and so has to be re-armed onto the new one.
   Future<void> setFollowSilentMode(bool value) async {
-    if (followSilentMode.value == value) return;
-    followSilentMode.value = value;
+    if (followSilentMode == value) return;
+    followSilentMode = value;
     await StorageService.to.setFollowSilentMode(value);
     await AlarmSoundService.syncSilentModeSetting(value);
     await NotificationService.refreshChannels();
@@ -136,7 +234,7 @@ class SettingsController extends GetxController {
   /// Plays the default alarm sound once at the slider's current level.
   Future<void> previewAlarmVolume() => AlarmSoundService.to.preview(
         AlarmSoundService.to.defaultSound,
-        volume: alarmVolume.value,
+        volume: alarmVolume,
       );
 
   @override
@@ -154,7 +252,7 @@ class SettingsController extends GetxController {
     // when this screen becomes visible again.
     _prayerRevisionSubscription =
         appContainer.listen<int>(prayerRevisionProvider, (_, _) {
-      prayerLocationLabel.value = PrayerService.to.location.displayName;
+      prayerLocationLabel = PrayerService.to.location.displayName;
     });
   }
 
@@ -164,10 +262,10 @@ class SettingsController extends GetxController {
   /// Takes effect immediately: `AppLocales.change` calls `Get.updateLocale`,
   /// which rebuilds every screen, so there is nothing for the user to restart.
   Future<void> changeLanguage(AppLanguage language) async {
-    if (languageTag.value == language.tag) return;
+    if (languageTag == language.tag) return;
 
     await AppLocales.change(language);
-    languageTag.value = language.tag;
+    languageTag = language.tag;
 
     // The screens repaint themselves, but two things live outside the widget
     // tree and would otherwise stay in the old language indefinitely:
@@ -195,12 +293,12 @@ class SettingsController extends GetxController {
 
   // ─── Permissions ─────────────────────────────────────────────────────────────
   Future<void> refreshPermissions() async {
-    isLoadingPermissions.value = true;
+    isLoadingPermissions = true;
     try {
       final status = await PermissionService.to.checkAllPermissions();
-      permissionStatus.assignAll(status);
+      permissionStatus = Map.of(status);
     } finally {
-      isLoadingPermissions.value = false;
+      isLoadingPermissions = false;
     }
   }
 
@@ -224,8 +322,8 @@ class SettingsController extends GetxController {
   /// Only changes how temperatures are shown and typed — records keep storing
   /// Celsius, so nothing saved has to be rewritten.
   Future<void> setTemperatureUnit(String unit) async {
-    if (temperatureUnit.value == unit) return;
-    temperatureUnit.value = unit;
+    if (temperatureUnit == unit) return;
+    temperatureUnit = unit;
     await StorageService.to.setTemperatureUnit(unit);
     _repaintMedicalRecords();
     AppUtils.showSuccess('settings_temperature_unit_changed'.trParams({
@@ -238,8 +336,8 @@ class SettingsController extends GetxController {
   // ─── Weight unit ─────────────────────────────────────────────────────────────
   /// Only changes how weights are shown and typed — records keep storing kg.
   Future<void> setWeightUnit(String unit) async {
-    if (weightUnit.value == unit) return;
-    weightUnit.value = unit;
+    if (weightUnit == unit) return;
+    weightUnit = unit;
     await StorageService.to.setWeightUnit(unit);
     _repaintMedicalRecords();
     AppUtils.showSuccess('settings_weight_unit_changed'.trParams({
@@ -260,7 +358,7 @@ class SettingsController extends GetxController {
 
   // ─── Snooze duration ─────────────────────────────────────────────────────────
   Future<void> setSnoozeMinutes(int minutes) async {
-    snoozeMinutes.value = minutes;
+    snoozeMinutes = minutes;
     // ✅ Persist immediately — won't reset on app restart
     await StorageService.to.setSnoozeMinutes(minutes);
     AppUtils.showSuccess('settings_snooze_duration'.trParams({'minutes': minutes.localizedDigits}));
@@ -282,7 +380,7 @@ class SettingsController extends GetxController {
   // ─── Pending notifications ────────────────────────────────────────────────────
   Future<void> loadPendingNotifications() async {
     final pending = await NotificationService.to.getPending();
-    pendingNotifCount.value = pending.length;
+    pendingNotifCount = pending.length;
   }
 
   // ─── Reschedule all ───────────────────────────────────────────────────────────
@@ -398,7 +496,7 @@ class SettingsController extends GetxController {
     if (appContainer.exists(medicalRecordsControllerProvider)) {
       MedicalRecordsController.to.loadAllRecords();
     }
-    if (Get.isRegistered<HomeController>()) {
+    if (appContainer.exists(homeControllerProvider)) {
       HomeController.to.refreshCounts();
     }
   }

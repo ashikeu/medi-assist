@@ -53,7 +53,7 @@ class AddEditMedicineView extends LiveConsumerWidget {
               ),
               const SizedBox(height: 12),
 
-              // ✅ Shared reusable widget — no more GridView.builder Obx bug
+              // ✅ Shared reusable widget — no more GridView.builder bug
               LiveConsumer(builder: (ref) {
                 ref.watch(medicineControllerProvider.select(
                     (s) => s.selectedNotifType));

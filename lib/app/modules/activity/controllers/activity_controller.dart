@@ -127,7 +127,7 @@ class ActivityController extends LiveNotifier<ActivityState> {
   @override
   void onInit() {
     super.onInit();
-    // ✅ Mirror TextEditingController changes to RxString
+    // Mirror the text field into the state, for the suggestion chips.
     nameController.addListener(() {
       nameInputRx = nameController.text;
     });

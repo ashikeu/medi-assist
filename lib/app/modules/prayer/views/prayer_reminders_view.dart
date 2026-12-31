@@ -10,17 +10,18 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../models/prayer_reminder_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/prayer_controller.dart';
+import '../../../../core/state/live_consumer.dart';
 
 /// Per-prayer reminder configuration.
 ///
 /// Opened either for every prayer at once, or — when a schedule row is tapped
 /// and passes its id as the route argument — scrolled to that one prayer.
-class PrayerRemindersView extends StatelessWidget {
+class PrayerRemindersView extends LiveConsumerWidget {
   const PrayerRemindersView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final focusedPrayerId =
         Get.arguments is String ? Get.arguments as String : null;
@@ -36,12 +37,9 @@ class PrayerRemindersView extends StatelessWidget {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
-      body: Obx(() {
-        // Touch both lists so the screen repaints on any reminder or custom
-        // entry change.
-        controller.reminders.length;
-        controller.customEvents.length;
-
+      body: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (s.reminders, s.customEvents, s.selectedDate)));
         final targets = controller.reminderTargets
             .where((entry) =>
                 focusedPrayerId == null || entry.id == focusedPrayerId)
@@ -59,8 +57,6 @@ class PrayerRemindersView extends StatelessWidget {
               _buildIntro(isDark),
               const SizedBox(height: 16),
             ],
-            // Eager `.map().toList()` — a lazy builder inside Obx would not be
-            // registered as a dependency.
             ...targets.map(
               (entry) => _PrayerReminderGroup(
                 controller: controller,

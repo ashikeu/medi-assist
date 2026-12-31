@@ -6,18 +6,19 @@ import '../../../../core/localization/localized_digits.dart';
 import '../../../../core/prayer/calculation_params.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../controllers/prayer_controller.dart';
+import '../../../../core/state/live_consumer.dart';
 
 /// Add or edit a custom prayer or event — Ishraq, Duha, a nightly wird, or a
 /// mosque's own jamaat time.
 ///
 /// It is either anchored to a calculated prayer with an offset, so it moves
 /// with the sun through the year, or pinned to a wall-clock time.
-class AddEditCustomPrayerView extends StatelessWidget {
+class AddEditCustomPrayerView extends LiveConsumerWidget {
   const AddEditCustomPrayerView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isEditing = controller.editingCustomEvent != null;
 
@@ -101,8 +102,13 @@ class AddEditCustomPrayerView extends StatelessWidget {
   ) {
     return _card(
       isDark: isDark,
-      child: Obx(() {
-        final anchored = controller.customIsAnchored.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (
+              s.customIsAnchored, s.customAnchorId, s.customOffsetMinutes,
+              s.customFixedTime
+            )));
+        final anchored = controller.customIsAnchored;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -114,7 +120,7 @@ class AddEditCustomPrayerView extends StatelessWidget {
                     label: 'prayer_custom_anchored'.tr,
                     selected: anchored,
                     isDark: isDark,
-                    onTap: () => controller.customIsAnchored.value = true,
+                    onTap: () => controller.customIsAnchored = true,
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -123,7 +129,7 @@ class AddEditCustomPrayerView extends StatelessWidget {
                     label: 'prayer_custom_fixed'.tr,
                     selected: !anchored,
                     isDark: isDark,
-                    onTap: () => controller.customIsAnchored.value = false,
+                    onTap: () => controller.customIsAnchored = false,
                   ),
                 ),
               ],
@@ -142,9 +148,9 @@ class AddEditCustomPrayerView extends StatelessWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: PrayerKind.schedule.map((kind) {
-                  final isSelected = controller.customAnchorId.value == kind.id;
+                  final isSelected = controller.customAnchorId == kind.id;
                   return GestureDetector(
-                    onTap: () => controller.customAnchorId.value = kind.id,
+                    onTap: () => controller.customAnchorId = kind.id,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 12, vertical: 8),
@@ -185,14 +191,14 @@ class AddEditCustomPrayerView extends StatelessWidget {
                 ),
               ),
               Slider(
-                value: controller.customOffsetMinutes.value
+                value: controller.customOffsetMinutes
                     .toDouble()
                     .clamp(-180, 180),
                 min: -180,
                 max: 180,
                 divisions: 72,
                 activeColor: AppColors.prayerColor,
-                onChanged: (value) => controller.customOffsetMinutes.value =
+                onChanged: (value) => controller.customOffsetMinutes =
                     (value / 5).round() * 5,
               ),
             ] else ...[
@@ -208,10 +214,10 @@ class AddEditCustomPrayerView extends StatelessWidget {
                 onTap: () async {
                   final picked = await showTimePicker(
                     context: context,
-                    initialTime: controller.customFixedTime.value,
+                    initialTime: controller.customFixedTime,
                   );
                   if (picked != null) {
-                    controller.customFixedTime.value = picked;
+                    controller.customFixedTime = picked;
                   }
                 },
                 borderRadius: BorderRadius.circular(12),
@@ -234,7 +240,7 @@ class AddEditCustomPrayerView extends StatelessWidget {
                       const SizedBox(width: 10),
                       Text(
                         TimeUtils.formatTimeOfDay(
-                            controller.customFixedTime.value),
+                            controller.customFixedTime),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -261,8 +267,8 @@ class AddEditCustomPrayerView extends StatelessWidget {
   }
 
   String _offsetSummary(PrayerController controller) {
-    final minutes = controller.customOffsetMinutes.value;
-    final anchor = 'prayer_${controller.customAnchorId.value}'.tr;
+    final minutes = controller.customOffsetMinutes;
+    final anchor = 'prayer_${controller.customAnchorId}'.tr;
     final value = minutes.abs().localizedDigits;
     if (minutes == 0) return 'prayer_custom_offset_at'.trParams({'prayer': anchor});
     if (minutes < 0) {
@@ -309,12 +315,13 @@ class AddEditCustomPrayerView extends StatelessWidget {
   }
 
   Widget _buildSaveButton(PrayerController controller, bool isEditing) {
-    return Obx(
-      () => SizedBox(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(prayerControllerProvider.select((s) => s.isBusy));
+      return SizedBox(
         width: double.infinity,
         child: ElevatedButton(
           onPressed:
-              controller.isBusy.value ? null : controller.saveCustomEvent,
+              controller.isBusy ? null : controller.saveCustomEvent,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.prayerColor,
             foregroundColor: Colors.white,
@@ -322,7 +329,7 @@ class AddEditCustomPrayerView extends StatelessWidget {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           ),
-          child: controller.isBusy.value
+          child: controller.isBusy
               ? const SizedBox(
                   width: 20,
                   height: 20,
@@ -337,7 +344,7 @@ class AddEditCustomPrayerView extends StatelessWidget {
                       fontSize: 15, fontWeight: FontWeight.w700),
                 ),
         ),
-      ),
-    );
+      );
+    });
   }
 }

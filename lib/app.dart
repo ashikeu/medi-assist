@@ -11,6 +11,7 @@ import 'core/localization/twelve_hour_material_localizations.dart';
 import 'core/services/alarm_sound_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_scheduler.dart';
+import 'core/state/app_container.dart';
 import 'core/themes/app_theme.dart';
 
 /// Upper bound on the OS font scale.
@@ -75,7 +76,7 @@ class _MediAssistAppState extends State<MediAssistApp>
 
     // A phone that blocks auto-start only becomes detectable once its boot
     // grace period has passed, which may be on a resume rather than at launch.
-    if (Get.isRegistered<HomeController>()) {
+    if (appContainer.exists(homeControllerProvider)) {
       await HomeController.to.checkBootHealth();
     }
 

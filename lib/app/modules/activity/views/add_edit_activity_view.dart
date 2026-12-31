@@ -35,7 +35,6 @@ class AddEditActivityView extends LiveConsumerWidget {
               _buildNameField(controller, isDark),
               const SizedBox(height: 12),
 
-              // ✅ Fixed — uses RxString not TextEditingController.text
               _buildActivitySuggestions(controller),
               const SizedBox(height: 24),
 
@@ -223,7 +222,7 @@ class AddEditActivityView extends LiveConsumerWidget {
     );
   }
 
-  // ✅ Uses nameInputRx (RxString) NOT nameController.text (non-Rx)
+  // Uses nameInputRx, not nameController.text, which nothing can watch.
   Widget _buildActivitySuggestions(ActivityController controller) {
     // Not const any more: the labels are resolved against the current
     // language every build.
@@ -240,7 +239,6 @@ class AddEditActivityView extends LiveConsumerWidget {
 
     return LiveConsumer(builder: (ref) {
       ref.watch(activityControllerProvider.select((s) => s.nameInputRx));
-      // ✅ RxString — properly tracked by GetX
       final currentName = controller.nameInputRx.trim();
 
       return Wrap(

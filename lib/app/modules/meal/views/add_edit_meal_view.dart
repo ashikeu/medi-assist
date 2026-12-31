@@ -340,7 +340,6 @@ class AddEditMealView extends LiveConsumerWidget {
     ];
     return LiveConsumer(builder: (ref) {
       ref.watch(mealControllerProvider.select((s) => s.selectedTime));
-      // ✅ Extract Rx value in direct Obx scope before any lazy widget
       final currentHour = controller.selectedTime.hour;
       final currentMinute = controller.selectedTime.minute;
       return Row(

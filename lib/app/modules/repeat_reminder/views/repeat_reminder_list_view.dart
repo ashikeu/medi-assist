@@ -34,8 +34,6 @@ class RepeatReminderListView extends LiveConsumerWidget {
         if (controller.reminders.isEmpty) {
           return _buildEmptyState(controller);
         }
-        // Eager children, not ListView.builder: a lazy itemBuilder runs after
-        // Obx has stopped recording, so edits would not repaint the list.
         final now = DateTime.now();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
