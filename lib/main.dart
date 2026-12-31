@@ -68,77 +68,14 @@ void _setupAlarmRingingListener() {
     if (alarmSet.alarms.isEmpty) return;
     debugPrint(
         '🔔 Alarm(s) ringing: ${alarmSet.alarms.map((a) => a.id).toList()}');
+    // Never arm tomorrow's alarm from here: it has the same ID, and setting an
+    // ID that is ringing stops the ring. The dialog's Stop and Snooze re-arm
+    // it, and so does DailyAlarmRearmReceiver two minutes after the ring.
+    //
     // If the user chose to follow silent mode and the phone is silent, the
-    // native SilentModeGate has already stopped these; still roll them
-    // forward, but don't show a dialog for an alarm that isn't ringing.
-    final silent = await AlarmSoundService.shouldSilenceAlarms();
-    for (final alarmSettings in alarmSet.alarms) {
-      _rescheduleAlarmForNextDay(alarmSettings);
-      if (!silent) showAlarmRingingDialog(alarmSettings);
-    }
+    // native SilentModeGate has already stopped these, so don't show a dialog
+    // for an alarm that isn't ringing.
+    if (await AlarmSoundService.shouldSilenceAlarms()) return;
+    alarmSet.alarms.forEach(showAlarmRingingDialog);
   });
-}
-
-// ─── Reschedule for next day ──────────────────────────────────────────────────
-/// Rolls a fired alarm forward while the app happens to be running.
-///
-/// This is only a fast path. The authoritative daily repeat lives in
-/// `DailyAlarmRearmReceiver` on the Android side, because this listener cannot
-/// run at all once the app is killed — and even here it is undone a moment
-/// later when the user taps Stop, which cancels the alarm ID this just re-armed.
-/// The native sweep repairs both cases a couple of minutes after the ring.
-Future<void> _rescheduleAlarmForNextDay(AlarmSettings fired) async {
-  // A snooze is a one-off copy of a daily alarm. Rolling it forward would move
-  // the daily reminder permanently later by the snooze duration; the original
-  // alarm ID has already been re-armed for tomorrow, so there is nothing to do.
-  if (AppConstants.isSnoozeId(fired.id)) {
-    debugPrint('⏱️ Snooze ${fired.id} fired — daily alarm already armed');
-    return;
-  }
-
-  // Prayer times move every day, so "same time tomorrow" would be wrong. Their
-  // next firing is already stored natively and the re-arm sweep picks it up
-  // shortly after this ring.
-  if (AppConstants.isPrayerAlarmId(fired.id)) {
-    debugPrint('🕌 Prayer alarm ${fired.id} fired — next firing is stored '
-        'natively, leaving it to the re-arm sweep');
-    return;
-  }
-
-  // Repeating reminders are stored the same way — their next firing is
-  // minutes away, not a day, and already sits in the native store.
-  if (AppConstants.isRepeatAlarmId(fired.id)) {
-    debugPrint('🔁 Repeat alarm ${fired.id} fired — next firing is stored '
-        'natively, leaving it to the re-arm sweep');
-    return;
-  }
-
-  try {
-    var nextTime = fired.dateTime.add(const Duration(days: 1));
-    // Guard against a stale schedule (device was off, alarm fired late).
-    final now = DateTime.now();
-    while (nextTime.isBefore(now)) {
-      nextTime = nextTime.add(const Duration(days: 1));
-    }
-
-    await Alarm.set(
-      alarmSettings: AlarmSettings(
-        id: fired.id,
-        dateTime: nextTime,
-        assetAudioPath: fired.assetAudioPath,
-        loopAudio: fired.loopAudio,
-        vibrate: fired.vibrate,
-        // The volume it was armed with, so changing the setting reaches this
-        // alarm through the next reschedule rather than half-way.
-        volumeSettings: fired.volumeSettings,
-        warningNotificationOnKill: fired.warningNotificationOnKill,
-        androidFullScreenIntent: fired.androidFullScreenIntent,
-        androidStopAlarmOnTermination: fired.androidStopAlarmOnTermination,
-        notificationSettings: fired.notificationSettings,
-      ),
-    );
-    debugPrint('✅ Alarm ${fired.id} rescheduled → $nextTime');
-  } catch (e) {
-    debugPrint('❌ Failed to reschedule alarm ${fired.id}: $e');
-  }
 }

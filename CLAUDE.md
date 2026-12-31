@@ -93,7 +93,7 @@ There is **no polling or foreground service**. Delivery rests entirely on OS-lev
 
 #### Native alarm re-arm (`android/app/src/main/kotlin/com/softechlimited/medi_assist_app/`)
 
-Anything that keeps alarm-type reminders repeating has to work with **no Dart running at all** — the app being closed is the normal case, not the edge case. `Alarm.ringing` in `main.dart` is only a fast path for when the app happens to be open; never make it the only thing that re-arms an alarm.
+Anything that keeps alarm-type reminders repeating has to work with **no Dart running at all** — the app being closed is the normal case, not the edge case. The `Alarm.ringing` listener in `main.dart` only shows the dialog. **Never re-arm an alarm from it**: tomorrow's alarm has the same ID, and `Alarm.set` on a ringing ID stops the ring (it once cut every open-app alarm off after half a second).
 
 - `AlarmService.scheduleAlarm` mirrors each alarm into `DailyAlarmStore` (plain SharedPreferences, over the `com.softechlimited.medi_assist_app/daily_alarms` MethodChannel in `MainActivity.kt`) as an **hour + minute**, not an instant — which is also why reminders follow the device across timezone and DST changes for free.
 - `DailyAlarmRearmReceiver` keeps a self-perpetuating AlarmManager "sweep" armed for 2 minutes after the earliest upcoming reminder. Each firing rolls every stored alarm to its next occurrence and schedules the next sweep. **Do not shorten that 2-minute lag**: re-arming before the alarm fires moves that firing to tomorrow and the user never hears it.
@@ -109,7 +109,7 @@ Anything that keeps alarm-type reminders repeating has to work with **no Dart ru
 `RepeatReminder` fires every `intervalMinutes` inside an active window (`startTime`–`endTime`; equal means all day, end-before-start means past midnight). Each day's series is **anchored to the start time**, so firings land on the same clock times every day. The schedule maths (`dailyTimes`, `occurrences`) lives in the model and is pinned by `test/repeat_reminder_test.dart`.
 
 - Notifications: one daily-repeating notification per firing — native, survives reboot.
-- Alarms: **one** dated alarm per reminder through `DatedAlarmStore` (21-day horizon, refilled on every launch/resume), not one plugin alarm per firing. `main.dart`'s +24h fast path skips them via `AppConstants.isRepeatAlarmId`.
+- Alarms: **one** dated alarm per reminder through `DatedAlarmStore` (21-day horizon, refilled on every launch/resume), not one plugin alarm per firing.
 - Alarm IDs are slot-indexed like prayer (`repeatSlotCount`); notification IDs are numbered sequentially across reminders (`repeatNotifCount`), both in the settings box. Any change re-runs `ReminderScheduler.scheduleRepeatReminders()` for all of them.
 - `days` (a set of `DateTime.weekday` values, shown Saturday→Friday) limits which days a series runs. A day is the day the series **starts**, so a window past midnight carries into the next morning. Missing/empty means every day, which keeps old data and backups valid. When every day is selected, notifications stay daily-repeating. Otherwise each firing becomes one weekly notification per selected day (`dayOfWeekAndTime`), so it costs `firingsPerDay × days` of the notification budget (`notificationsNeeded`). Alarms just filter `occurrences`.
 - There is **no per-reminder firings-per-day cap**. Alarms cost one OS alarm regardless, with the stored horizon bounded by `maxRepeatStoredFirings`. Notifications share a total budget, `maxRepeatNotifications` (200), against Android's ~500 pending-alarm cap; firings past it are not notified, and the form says so for notification-type reminders. `minRepeatIntervalMinutes` (5) must stay above the native sweep's 2-minute lag.
@@ -122,7 +122,7 @@ Anything that keeps alarm-type reminders repeating has to work with **no Dart ru
 
 The ringtone picker, the `content://` copy and the preview player are native (`SoundChannel.kt`, `com.softechlimited.medi_assist_app/sound`), because all three need a `Context`. Note that a **backup carries the sound choice but not the audio file**, so importing on another device lands on that same fallback.
 
-**Alarm volume** is one app-wide setting (`StorageService.alarmVolume`, 0.1–1.0, default 1.0; never 0, so it can't make an alarm silent). The plugin raises the phone's alarm stream to that level while ringing and restores it afterwards. Like the sound path, it is baked into each armed alarm *and* its native mirror (`volume` in `DailyAlarmSpec`/`DatedAlarmSpec`, defaulting to 1.0 for older specs), so changing it reschedules everything. The +24h fast path and snoozes copy the fired alarm's own `volumeSettings`, and previews play at the alarm volume.
+**Alarm volume** is one app-wide setting (`StorageService.alarmVolume`, 0.1–1.0, default 1.0; never 0, so it can't make an alarm silent). The plugin raises the phone's alarm stream to that level while ringing and restores it afterwards. Like the sound path, it is baked into each armed alarm *and* its native mirror (`volume` in `DailyAlarmSpec`/`DatedAlarmSpec`, defaulting to 1.0 for older specs), so changing it reschedules everything. Snoozes copy the fired alarm's own `volumeSettings`, and previews play at the alarm volume.
 
 Custom sounds apply to **alarm-type** reminders. A notification's sound is a property of its Android channel, so it cannot vary per notification; the picker says so rather than pretending otherwise.
 
@@ -144,7 +144,7 @@ Four prayer notification channels exist because from Android 8 sound and vibrati
 
 Timezone is load-bearing: `NotificationService._setLocalTimeZone()` must run before any scheduling, or `tz.local` stays UTC and every reminder fires at the wrong wall-clock time. `refreshTimeZone()` is called on resume to handle travel and DST.
 
-The `alarm` package's ringing stream is subscribed to at the top level in `main.dart`; it re-arms the fired alarm +24h and shows `showAlarmRingingDialog`. Snoozes deliberately use a **separate ID range** (`AppConstants.snoozeIdFor`) — reusing the alarm's own ID overwrites the next day's schedule and walks the daily reminder later on every snooze. The dialog offers both the fixed snooze from Settings and "Snooze until…", which picks a clock time; both go through `_snoozeUntil`, and both carry the fired alarm's own `assetAudioPath` across rather than re-resolving it, so a snooze always sounds like the alarm it came from.
+The `alarm` package's ringing stream is subscribed to at the top level in `main.dart`; it shows `showAlarmRingingDialog`, whose Stop and Snooze re-arm the daily alarm. Snoozes deliberately use a **separate ID range** (`AppConstants.snoozeIdFor`) — reusing the alarm's own ID overwrites the next day's schedule and walks the daily reminder later on every snooze. The dialog offers both the fixed snooze from Settings and "Snooze until…", which picks a clock time; both go through `_snoozeUntil`, and both carry the fired alarm's own `assetAudioPath` across rather than re-resolving it, so a snooze always sounds like the alarm it came from.
 
 ### Models
 

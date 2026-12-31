@@ -236,12 +236,13 @@ Alarm fires at scheduled time
 Alarm.ringing stream emits
        │
        ▼
-_rescheduleAlarmForNextDay()
-same ID, +24 hours
-       │
-       ▼
 In-app screen shows (if app open)
 Notification shows Stop button (always)
+       │
+       ▼
+DailyAlarmRearmReceiver, 2 min later:
+same ID, next day (Stop and Snooze in
+the app re-arm it right away)
        │
    ┌───┴───┐
    Stop   Snooze
