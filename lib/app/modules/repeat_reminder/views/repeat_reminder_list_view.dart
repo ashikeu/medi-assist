@@ -9,21 +9,24 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../models/repeat_reminder_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/repeat_reminder_controller.dart';
+import '../../../../core/state/live_consumer.dart';
 
-class RepeatReminderListView extends StatelessWidget {
+class RepeatReminderListView extends LiveConsumerWidget {
   const RepeatReminderListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<RepeatReminderController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(repeatReminderControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(context, controller, isDark),
       floatingActionButton: _buildFAB(controller),
-      body: Obx(() {
-        if (controller.isLoading.value && controller.reminders.isEmpty) {
+      body: LiveConsumer(builder: (ref) {
+        ref.watch(repeatReminderControllerProvider.select(
+            (s) => (s.isLoading, s.reminders)));
+        if (controller.isLoading && controller.reminders.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(color: AppColors.repeatColor),
           );
@@ -88,18 +91,20 @@ class RepeatReminderListView extends StatelessWidget {
               letterSpacing: -0.3,
             ),
           ),
-          Obx(
-            () => Text(
+          LiveConsumer(builder: (ref) {
+            ref.watch(repeatReminderControllerProvider.select(
+                (s) => s.activeCount));
+            return Text(
               'repeat_active_count'.trParams({
-                'count': controller.activeCount.value.localizedDigits,
+                'count': controller.activeCount.localizedDigits,
               }),
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.repeatColor,
                 fontWeight: FontWeight.w500,
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       actions: [

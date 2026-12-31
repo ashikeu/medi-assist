@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
@@ -7,27 +8,108 @@ import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/core/utils/medical_units.dart';
 import 'package:medi_assist/core/utils/id_generator.dart';
 import 'package:medi_assist/models/medical_record_model.dart';
+import 'package:medi_assist/core/state/app_container.dart';
+import 'package:medi_assist/core/state/live_notifier.dart';
 
-
-class MedicalRecordsController extends GetxController {
-  static MedicalRecordsController get to => Get.find();
+/// What the MedicalRecords screens show.
+@immutable
+class MedicalRecordsState {
+  const MedicalRecordsState({
+    this.allRecords = const [],
+    this.filteredRecords = const [],
+    this.isLoading = false,
+    this.currentType = '',
+    required this.selectedMonth,
+    required this.selectedYear,
+    this.selectedCategory = '',
+    required this.selectedDateTime,
+  });
 
   // ─── State ───────────────────────────────────────────────────────────────────
-  final RxList<MedicalRecord> allRecords = <MedicalRecord>[].obs;
+  final List<MedicalRecord> allRecords;
+
   /// Records of [currentType] in the selected month — what a metric's detail
   /// screen lists. The overview works from [allRecords] and is not filtered.
-  final RxList<MedicalRecord> filteredRecords = <MedicalRecord>[].obs;
-  final RxBool isLoading = false.obs;
-  final RxString currentType = ''.obs;
+  final List<MedicalRecord> filteredRecords;
+
+  final bool isLoading;
+  final String currentType;
+
   // Month filter, applied per metric on its detail screen.
-  final RxInt selectedMonth = DateTime.now().month.obs;
-  final RxInt selectedYear = DateTime.now().year.obs;
+  final int selectedMonth;
+
+  final int selectedYear;
+  final String selectedCategory;
+  final DateTime selectedDateTime;
+
+  MedicalRecordsState copyWith({
+    List<MedicalRecord>? allRecords,
+    List<MedicalRecord>? filteredRecords,
+    bool? isLoading,
+    String? currentType,
+    int? selectedMonth,
+    int? selectedYear,
+    String? selectedCategory,
+    DateTime? selectedDateTime,
+  }) =>
+      MedicalRecordsState(
+        allRecords: allRecords ?? this.allRecords,
+        filteredRecords: filteredRecords ?? this.filteredRecords,
+        isLoading: isLoading ?? this.isLoading,
+        currentType: currentType ?? this.currentType,
+        selectedMonth: selectedMonth ?? this.selectedMonth,
+        selectedYear: selectedYear ?? this.selectedYear,
+        selectedCategory: selectedCategory ?? this.selectedCategory,
+        selectedDateTime: selectedDateTime ?? this.selectedDateTime,
+      );
+}
+
+final medicalRecordsControllerProvider =
+    NotifierProvider.autoDispose<MedicalRecordsController, MedicalRecordsState>(
+        MedicalRecordsController.new);
+
+class MedicalRecordsController extends LiveNotifier<MedicalRecordsState> {
+  static MedicalRecordsController get to =>
+      appContainer.read(medicalRecordsControllerProvider.notifier);
+
+  @override
+  MedicalRecordsState get initialState => MedicalRecordsState(
+        selectedMonth: DateTime.now().month,
+        selectedYear: DateTime.now().year,
+        selectedDateTime: DateTime.now(),
+      );
+
+  List<MedicalRecord> get allRecords => state.allRecords;
+  set allRecords(List<MedicalRecord> value) =>
+      state = state.copyWith(allRecords: value);
+
+  List<MedicalRecord> get filteredRecords => state.filteredRecords;
+  set filteredRecords(List<MedicalRecord> value) =>
+      state = state.copyWith(filteredRecords: value);
+
+  bool get isLoading => state.isLoading;
+  set isLoading(bool value) => state = state.copyWith(isLoading: value);
+
+  String get currentType => state.currentType;
+  set currentType(String value) => state = state.copyWith(currentType: value);
+
+  int get selectedMonth => state.selectedMonth;
+  set selectedMonth(int value) => state = state.copyWith(selectedMonth: value);
+
+  int get selectedYear => state.selectedYear;
+  set selectedYear(int value) => state = state.copyWith(selectedYear: value);
+
+  String get selectedCategory => state.selectedCategory;
+  set selectedCategory(String value) =>
+      state = state.copyWith(selectedCategory: value);
+
+  DateTime get selectedDateTime => state.selectedDateTime;
+  set selectedDateTime(DateTime value) =>
+      state = state.copyWith(selectedDateTime: value);
 
   // ─── Form State ──────────────────────────────────────────────────────────────
   final resultController = TextEditingController();
   final notesController = TextEditingController();
-  final RxString selectedCategory = ''.obs;
-  final Rx<DateTime> selectedDateTime = DateTime.now().obs;
   MedicalRecord? editingRecord;
 
   // ─── Summary Stats per type ──────────────────────────────────────────────────
@@ -90,15 +172,15 @@ class MedicalRecordsController extends GetxController {
 
   // ─── Load ────────────────────────────────────────────────────────────────────
   void loadAllRecords() {
-    isLoading.value = true;
+    isLoading = true;
     try {
       final data = StorageService.to.getMedicalRecords();
-      allRecords.assignAll(data);
+      allRecords = List.of(data);
       _applyFilters();
     } catch (e) {
       AppUtils.showError('failed_load_records'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -106,13 +188,13 @@ class MedicalRecordsController extends GetxController {
   /// when it has none), so it never opens on an empty month while older
   /// readings exist.
   void loadRecordsByType(String type) {
-    currentType.value = type;
+    currentType = type;
     _showMonthOf(latestRecordOfType(type)?.dateTime ?? DateTime.now());
   }
 
   /// Whether [currentType] has any entries at all, in any month.
   bool get currentTypeHasRecords =>
-      allRecords.any((r) => r.type == currentType.value);
+      allRecords.any((r) => r.type == currentType);
 
   /// Years offered by the filter: the last five, extended back to the
   /// earliest entry of [currentType], newest first.
@@ -121,12 +203,12 @@ class MedicalRecordsController extends GetxController {
     var earliest = now - 4;
     var latest = now;
     for (final r in allRecords) {
-      if (r.type != currentType.value) continue;
+      if (r.type != currentType) continue;
       if (r.dateTime.year < earliest) earliest = r.dateTime.year;
       if (r.dateTime.year > latest) latest = r.dateTime.year;
     }
-    if (selectedYear.value < earliest) earliest = selectedYear.value;
-    if (selectedYear.value > latest) latest = selectedYear.value;
+    if (selectedYear < earliest) earliest = selectedYear;
+    if (selectedYear > latest) latest = selectedYear;
     return [for (var y = latest; y >= earliest; y--) y];
   }
 
@@ -135,30 +217,30 @@ class MedicalRecordsController extends GetxController {
       allRecords.toList()..sort((a, b) => b.dateTime.compareTo(a.dateTime));
 
   void _showMonthOf(DateTime dt) {
-    selectedMonth.value = dt.month;
-    selectedYear.value = dt.year;
+    selectedMonth = dt.month;
+    selectedYear = dt.year;
     _applyFilters();
   }
 
   void setMonth(int month) {
-    selectedMonth.value = month;
+    selectedMonth = month;
     _applyFilters();
   }
 
   void setYear(int year) {
-    selectedYear.value = year;
+    selectedYear = year;
     _applyFilters();
   }
 
   void _applyFilters() {
     final records = allRecords
         .where((r) =>
-            r.type == currentType.value &&
-            r.dateTime.month == selectedMonth.value &&
-            r.dateTime.year == selectedYear.value)
+            r.type == currentType &&
+            r.dateTime.month == selectedMonth &&
+            r.dateTime.year == selectedYear)
         .toList()
       ..sort((a, b) => b.dateTime.compareTo(a.dateTime));
-    filteredRecords.assignAll(records);
+    filteredRecords = List.of(records);
   }
 
   void _filterByCurrentType() {
@@ -169,21 +251,21 @@ class MedicalRecordsController extends GetxController {
   Future<void> addRecord(String type) async {
     if (!_validateForm(type)) return;
 
-    isLoading.value = true;
+    isLoading = true;
     try {
       final record = MedicalRecord(
         id: IdGenerator.generate(),
         type: type,
-        category: selectedCategory.value.isEmpty ? null : selectedCategory.value,
+        category: selectedCategory.isEmpty ? null : selectedCategory,
         result: MedicalUnits.toStored(type, resultController.text.trim()),
-        dateTime: selectedDateTime.value,
+        dateTime: selectedDateTime,
         notes: notesController.text.trim().isEmpty
             ? null
             : notesController.text.trim(),
       );
 
       await StorageService.to.addMedicalRecord(record);
-      allRecords.add(record);
+      allRecords = [...allRecords, record];
       _showMonthOf(record.dateTime);
 
       _resetForm();
@@ -200,7 +282,7 @@ class MedicalRecordsController extends GetxController {
         message: 'failed_save_record'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -209,12 +291,12 @@ class MedicalRecordsController extends GetxController {
     if (editingRecord == null) return;
     if (!_validateForm(type)) return;
 
-    isLoading.value = true;
+    isLoading = true;
     try {
       final updated = editingRecord!.copyWith(
-        category: selectedCategory.value.isEmpty ? null : selectedCategory.value,
+        category: selectedCategory.isEmpty ? null : selectedCategory,
         result: MedicalUnits.toStored(type, resultController.text.trim()),
-        dateTime: selectedDateTime.value,
+        dateTime: selectedDateTime,
         notes: notesController.text.trim().isEmpty
             ? null
             : notesController.text.trim(),
@@ -222,7 +304,7 @@ class MedicalRecordsController extends GetxController {
 
       await StorageService.to.updateMedicalRecord(updated);
       final idx = allRecords.indexWhere((r) => r.id == updated.id);
-      if (idx != -1) allRecords[idx] = updated;
+      if (idx != -1) allRecords = [...allRecords]..[idx] = updated;
       _showMonthOf(updated.dateTime);
 
       _resetForm();
@@ -239,7 +321,7 @@ class MedicalRecordsController extends GetxController {
         message: 'failed_update_record'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -254,16 +336,16 @@ class MedicalRecordsController extends GetxController {
 
     if (!confirmed) return;
 
-    isLoading.value = true;
+    isLoading = true;
     try {
       await StorageService.to.deleteMedicalRecord(record.id);
-      allRecords.removeWhere((r) => r.id == record.id);
+      allRecords = [...allRecords]..removeWhere((r) => r.id == record.id);
       _filterByCurrentType();
       AppUtils.showSuccess('medical_record_deleted'.tr, title: 'deleted'.tr);
     } catch (e) {
       AppUtils.showError('failed_delete_record'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -271,27 +353,27 @@ class MedicalRecordsController extends GetxController {
   void prepareForAdd(String type) {
     editingRecord = null;
     _resetForm();
-    currentType.value = type;
+    currentType = type;
     // Set default category
     final categories = getCategoriesForType(type);
     if (categories.isNotEmpty) {
-      selectedCategory.value = categories.first;
+      selectedCategory = categories.first;
     }
   }
 
   void prepareForEdit(MedicalRecord record) {
     editingRecord = record;
-    currentType.value = record.type;
+    currentType = record.type;
     resultController.text =
         MedicalLabels.result(record.type, record.result);
     notesController.text = record.notes ?? '';
-    selectedCategory.value = record.category ?? '';
-    selectedDateTime.value = record.dateTime;
+    selectedCategory = record.category ?? '';
+    selectedDateTime = record.dateTime;
   }
 
-  void setCategory(String category) => selectedCategory.value = category;
+  void setCategory(String category) => selectedCategory = category;
 
-  void setDateTime(DateTime dt) => selectedDateTime.value = dt;
+  void setDateTime(DateTime dt) => selectedDateTime = dt;
 
   bool _validateForm(String type) {
     if (resultController.text.trim().isEmpty) {
@@ -308,8 +390,8 @@ class MedicalRecordsController extends GetxController {
   void _resetForm() {
     resultController.clear();
     notesController.clear();
-    selectedCategory.value = '';
-    selectedDateTime.value = DateTime.now();
+    selectedCategory = '';
+    selectedDateTime = DateTime.now();
     editingRecord = null;
   }
 }

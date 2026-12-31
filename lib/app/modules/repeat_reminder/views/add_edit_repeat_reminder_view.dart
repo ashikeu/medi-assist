@@ -10,16 +10,17 @@ import '../../../../core/widgets/alarm_sound_picker.dart';
 import '../../../../core/widgets/notif_type_selector.dart';
 import '../../../../models/repeat_reminder_model.dart';
 import '../controllers/repeat_reminder_controller.dart';
+import '../../../../core/state/live_consumer.dart';
 
-class AddEditRepeatReminderView extends StatelessWidget {
+class AddEditRepeatReminderView extends LiveConsumerWidget {
   const AddEditRepeatReminderView({super.key});
 
   /// How many firing times the preview lists before collapsing to "+N more".
   static const int _previewLimit = 8;
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<RepeatReminderController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(repeatReminderControllerProvider.notifier);
     final isEditing = controller.editingReminder != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -71,13 +72,15 @@ class AddEditRepeatReminderView extends StatelessWidget {
               const SizedBox(height: 4),
               _hint('notif_type_question'.tr),
               const SizedBox(height: 12),
-              Obx(
-                () => NotifTypeSelector(
-                  selectedNotifType: controller.selectedNotifType.value,
+              LiveConsumer(builder: (ref) {
+                ref.watch(repeatReminderControllerProvider.select(
+                    (s) => s.selectedNotifType));
+                return NotifTypeSelector(
+                  selectedNotifType: controller.selectedNotifType,
                   onChanged: controller.setNotifType,
                   isDark: isDark,
-                ),
-              ),
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildAlarmOptions(controller, isDark),
@@ -124,7 +127,7 @@ class AddEditRepeatReminderView extends StatelessWidget {
             icon: const Icon(Icons.delete_outline_rounded,
                 color: AppColors.danger),
             onPressed: () {
-              final c = Get.find<RepeatReminderController>();
+              final c = RepeatReminderController.to;
               c.deleteReminder(c.editingReminder!, closeEditor: true);
             },
           ),
@@ -245,8 +248,10 @@ class AddEditRepeatReminderView extends StatelessWidget {
       ('🌬️', 'repeat_preset_breathe'.tr, 120),
     ];
 
-    return Obx(() {
-      final current = controller.titleInputRx.value.trim();
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => s.titleInputRx));
+      final current = controller.titleInputRx.trim();
       return Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -302,8 +307,10 @@ class AddEditRepeatReminderView extends StatelessWidget {
     BuildContext context,
     bool isDark,
   ) {
-    return Obx(() {
-      final selected = controller.intervalMinutes.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => s.intervalMinutes));
+      final selected = controller.intervalMinutes;
       final isCustom = !AppConstants.repeatIntervalPresets.contains(selected);
 
       Widget chip({
@@ -379,15 +386,17 @@ class AddEditRepeatReminderView extends StatelessWidget {
     BuildContext context,
   ) async {
     final field = TextEditingController(
-      text: controller.intervalMinutes.value.toString(),
+      text: controller.intervalMinutes.toString(),
     );
-    final error = RxnString();
+    final error = ValueNotifier<String?>(null);
 
     final result = await Get.dialog<int>(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text('repeat_interval_custom_title'.tr),
-        content: Obx(() => TextField(
+        content: ValueListenableBuilder<String?>(
+          valueListenable: error,
+          builder: (_, message, _) => TextField(
               controller: field,
               autofocus: true,
               keyboardType: TextInputType.number,
@@ -397,10 +406,11 @@ class AddEditRepeatReminderView extends StatelessWidget {
                   'min': AppConstants.minRepeatIntervalMinutes.localizedDigits,
                   'max': AppConstants.maxRepeatIntervalMinutes.localizedDigits,
                 }),
-                errorText: error.value,
+                errorText: message,
                 errorMaxLines: 3,
               ),
-            )),
+            ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Get.back(),
@@ -434,10 +444,15 @@ class AddEditRepeatReminderView extends StatelessWidget {
     BuildContext context,
     bool isDark,
   ) {
-    return Obx(() {
-      final allDay = controller.allDay.value;
-      final start = controller.startTime.value;
-      final end = controller.endTime.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => (
+            s.allDay, s.startTime, s.endTime, s.titleInputRx,
+            s.intervalMinutes, s.selectedNotifType, s.selectedDays
+          )));
+      final allDay = controller.allDay;
+      final start = controller.startTime;
+      final end = controller.endTime;
       final overnight = !allDay && controller.draft.crossesMidnight;
 
       return Container(
@@ -468,7 +483,7 @@ class AddEditRepeatReminderView extends StatelessWidget {
                 ),
                 Switch(
                   value: allDay,
-                  onChanged: (v) => controller.allDay.value = v,
+                  onChanged: (v) => controller.allDay = v,
                   activeThumbColor: AppColors.repeatColor,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -588,7 +603,9 @@ class AddEditRepeatReminderView extends StatelessWidget {
         Expanded(
           child: _sectionLabel('repeat_days'.tr, Icons.calendar_month_rounded),
         ),
-        Obx(() {
+        LiveConsumer(builder: (ref) {
+          ref.watch(repeatReminderControllerProvider.select(
+              (s) => s.selectedDays));
           final all = controller.selectedDays.length ==
               RepeatReminder.allWeekdays.length;
           return TextButton.icon(
@@ -612,7 +629,9 @@ class AddEditRepeatReminderView extends StatelessWidget {
   }
 
   Widget _buildDays(RepeatReminderController controller, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => s.selectedDays));
       final selected = controller.selectedDays.toSet();
       return Row(
         children: RepeatReminder.weekdayDisplayOrder.map((day) {
@@ -662,7 +681,12 @@ class AddEditRepeatReminderView extends StatelessWidget {
 
   // ─── Preview ───────────────────────────────────────────────────────────────
   Widget _buildPreview(RepeatReminderController controller, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => (
+            s.titleInputRx, s.intervalMinutes, s.startTime, s.endTime,
+            s.allDay, s.selectedNotifType, s.selectedDays
+          )));
       final draft = controller.draft;
       final times = draft.dailyTimes;
       final count = times.length;
@@ -756,8 +780,10 @@ class AddEditRepeatReminderView extends StatelessWidget {
 
   // ─── Alarm options ─────────────────────────────────────────────────────────
   Widget _buildAlarmOptions(RepeatReminderController controller, bool isDark) {
-    return Obx(() {
-      final type = controller.selectedNotifType.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => (s.selectedNotifType, s.vibrate, s.loopAudio)));
+      final type = controller.selectedNotifType;
       final usesAlarm = type == AppConstants.notifTypeAlarm ||
           type == AppConstants.notifTypeBoth;
       if (!usesAlarm) return const SizedBox.shrink();
@@ -769,21 +795,23 @@ class AddEditRepeatReminderView extends StatelessWidget {
           const SizedBox(height: 4),
           _hint('alarm_sound_form_hint'.tr),
           const SizedBox(height: 12),
-          Obx(
-            () => AlarmSoundRow(
-              selected: controller.selectedAlarmSound.value,
-              onChanged: (sound) => controller.selectedAlarmSound.value = sound,
+          LiveConsumer(builder: (ref) {
+            ref.watch(repeatReminderControllerProvider.select(
+                (s) => s.selectedAlarmSound));
+            return AlarmSoundRow(
+              selected: controller.selectedAlarmSound,
+              onChanged: (sound) => controller.selectedAlarmSound = sound,
               isDark: isDark,
               accent: AppColors.repeatColor,
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 12),
           _switchTile(
             icon: Icons.vibration_rounded,
             title: 'repeat_vibrate'.tr,
             detail: 'repeat_vibrate_detail'.tr,
-            value: controller.vibrate.value,
-            onChanged: (v) => controller.vibrate.value = v,
+            value: controller.vibrate,
+            onChanged: (v) => controller.vibrate = v,
             isDark: isDark,
           ),
           const SizedBox(height: 10),
@@ -791,8 +819,8 @@ class AddEditRepeatReminderView extends StatelessWidget {
             icon: Icons.all_inclusive_rounded,
             title: 'repeat_loop_audio'.tr,
             detail: 'repeat_loop_audio_detail'.tr,
-            value: controller.loopAudio.value,
-            onChanged: (v) => controller.loopAudio.value = v,
+            value: controller.loopAudio,
+            onChanged: (v) => controller.loopAudio = v,
             isDark: isDark,
           ),
           const SizedBox(height: 24),
@@ -862,8 +890,10 @@ class AddEditRepeatReminderView extends StatelessWidget {
 
   // ─── Active + save ─────────────────────────────────────────────────────────
   Widget _buildActiveToggle(RepeatReminderController controller, bool isDark) {
-    return Obx(() {
-      final active = controller.isActive.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => s.isActive));
+      final active = controller.isActive;
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -910,7 +940,7 @@ class AddEditRepeatReminderView extends StatelessWidget {
             ),
             Switch(
               value: active,
-              onChanged: (v) => controller.isActive.value = v,
+              onChanged: (v) => controller.isActive = v,
               activeThumbColor: AppColors.secondary,
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
@@ -921,10 +951,13 @@ class AddEditRepeatReminderView extends StatelessWidget {
   }
 
   Widget _buildSaveButton(RepeatReminderController controller, bool isEditing) {
-    return Obx(() => SizedBox(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(repeatReminderControllerProvider.select(
+          (s) => s.isLoading));
+      return SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: controller.isLoading.value
+            onPressed: controller.isLoading
                 ? null
                 : () => isEditing
                     ? controller.updateReminder()
@@ -937,7 +970,7 @@ class AddEditRepeatReminderView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16)),
               elevation: 0,
             ),
-            child: controller.isLoading.value
+            child: controller.isLoading
                 ? const SizedBox(
                     width: 22,
                     height: 22,
@@ -964,6 +997,7 @@ class AddEditRepeatReminderView extends StatelessWidget {
                     ],
                   ),
           ),
-        ));
+        );
+    });
   }
 }

@@ -251,10 +251,11 @@ class SettingsController extends GetxController {
 
   /// Repaints any medical-records screen still alive under this one.
   void _repaintMedicalRecords() {
-    if (!Get.isRegistered<MedicalRecordsController>()) return;
-    final records = Get.find<MedicalRecordsController>();
-    records.allRecords.refresh();
-    records.filteredRecords.refresh();
+    if (!appContainer.exists(medicalRecordsControllerProvider)) return;
+    final records = MedicalRecordsController.to;
+    // New lists, because the records themselves have not changed.
+    records.allRecords = [...records.allRecords];
+    records.filteredRecords = [...records.filteredRecords];
   }
 
   // ─── Snooze duration ─────────────────────────────────────────────────────────
@@ -391,10 +392,10 @@ class SettingsController extends GetxController {
     if (appContainer.exists(activityControllerProvider)) {
       ActivityController.to.loadActivities();
     }
-    if (Get.isRegistered<RepeatReminderController>()) {
+    if (appContainer.exists(repeatReminderControllerProvider)) {
       RepeatReminderController.to.loadReminders();
     }
-    if (Get.isRegistered<MedicalRecordsController>()) {
+    if (appContainer.exists(medicalRecordsControllerProvider)) {
       MedicalRecordsController.to.loadAllRecords();
     }
     if (Get.isRegistered<HomeController>()) {

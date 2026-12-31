@@ -6,7 +6,6 @@ import '../modules/medicine/views/medicine_list_view.dart';
 import '../modules/medicine/views/add_edit_medicine_view.dart';
 import '../modules/meal/views/meal_list_view.dart';
 import '../modules/meal/views/add_edit_meal_view.dart';
-import '../modules/medical_records/bindings/medical_records_binding.dart';
 import '../modules/medical_records/views/medical_records_view.dart';
 import '../modules/medical_records/views/medical_record_detail_view.dart';
 import '../modules/medical_records/views/add_edit_medical_record_view.dart';
@@ -20,7 +19,6 @@ import '../modules/prayer/views/prayer_location_view.dart';
 import '../modules/prayer/views/prayer_reminders_view.dart';
 import '../modules/prayer/views/prayer_settings_view.dart';
 import '../modules/prayer/views/prayer_times_view.dart';
-import '../modules/repeat_reminder/bindings/repeat_reminder_binding.dart';
 import '../modules/repeat_reminder/views/add_edit_repeat_reminder_view.dart';
 import '../modules/repeat_reminder/views/repeat_reminder_list_view.dart';
 import '../modules/settings/views/settings_view.dart';
@@ -69,19 +67,16 @@ class AppPages {
     GetPage(
       name: Routes.medicalRecords,
       page: () => const MedicalRecordsView(),
-      binding: MedicalRecordsBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.medicalRecordDetail,
       page: () => const MedicalRecordDetailView(),
-      binding: MedicalRecordsBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.addEditMedicalRecord,
       page: () => const AddEditMedicalRecordView(),
-      binding: MedicalRecordsBinding(),
       transition: Transition.downToUp,
     ),
     GetPage(
@@ -139,13 +134,11 @@ class AppPages {
     GetPage(
       name: Routes.repeatReminder,
       page: () => const RepeatReminderListView(),
-      binding: RepeatReminderBinding(),
       transition: Transition.rightToLeft,
     ),
     GetPage(
       name: Routes.addEditRepeatReminder,
       page: () => const AddEditRepeatReminderView(),
-      binding: RepeatReminderBinding(),
       transition: Transition.downToUp,
     ),
     GetPage(

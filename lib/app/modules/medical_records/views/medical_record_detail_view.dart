@@ -9,16 +9,17 @@ import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/models/medical_record_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/medical_records_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
 
 
-class MedicalRecordDetailView extends StatelessWidget {
+class MedicalRecordDetailView extends LiveConsumerWidget {
   const MedicalRecordDetailView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MedicalRecordsController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(medicalRecordsControllerProvider.notifier);
     final args = Get.arguments as Map<String, dynamic>? ?? {};
-    final type = args['type'] as String? ?? controller.currentType.value;
+    final type = args['type'] as String? ?? controller.currentType;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final label = MedicalLabels.type(type);
@@ -38,8 +39,13 @@ class MedicalRecordDetailView extends StatelessWidget {
           _buildStatsStrip(controller, unit, isDark),
           // ── Records list ──
           Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(medicalRecordsControllerProvider.select(
+                  (s) => (
+                    s.isLoading, s.filteredRecords, s.allRecords,
+                    s.currentType
+                  )));
+              if (controller.isLoading) {
                 return const Center(
                   child: CircularProgressIndicator(
                     color: AppColors.medicalColor,
@@ -149,8 +155,11 @@ class MedicalRecordDetailView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: boxDecoration,
-            child: Obx(() => DropdownButton<int>(
-                  value: controller.selectedMonth.value,
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(medicalRecordsControllerProvider.select(
+                  (s) => s.selectedMonth));
+              return DropdownButton<int>(
+                  value: controller.selectedMonth,
                   underline: const SizedBox.shrink(),
                   icon: const Icon(Icons.keyboard_arrow_down_rounded,
                       size: 18),
@@ -167,15 +176,19 @@ class MedicalRecordDetailView extends StatelessWidget {
                   onChanged: (value) {
                     if (value != null) controller.setMonth(value);
                   },
-                )),
+                );
+            }),
           ),
           const SizedBox(width: 8),
           // Year
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
             decoration: boxDecoration,
-            child: Obx(() => DropdownButton<int>(
-                  value: controller.selectedYear.value,
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(medicalRecordsControllerProvider.select(
+                  (s) => (s.selectedYear, s.allRecords, s.currentType)));
+              return DropdownButton<int>(
+                  value: controller.selectedYear,
                   underline: const SizedBox.shrink(),
                   icon: const Icon(Icons.keyboard_arrow_down_rounded,
                       size: 18),
@@ -191,7 +204,8 @@ class MedicalRecordDetailView extends StatelessWidget {
                   onChanged: (value) {
                     if (value != null) controller.setYear(value);
                   },
-                )),
+                );
+            }),
           ),
         ],
       ),
@@ -204,7 +218,9 @@ class MedicalRecordDetailView extends StatelessWidget {
     String unit,
     bool isDark,
   ) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicalRecordsControllerProvider.select(
+          (s) => s.filteredRecords));
       final records = controller.filteredRecords;
       if (records.isEmpty) return const SizedBox.shrink();
 
