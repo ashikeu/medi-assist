@@ -1,9 +1,15 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import '../constants/app_colors.dart';
 
 class AppTheme {
   AppTheme._();
+
+  /// Side padding of the Edit and Delete buttons behind a swiped list row. The
+  /// same as `outlinedButtonTheme` below; `flutter_slidable` stopped reading it
+  /// from there in version 5.
+  static const EdgeInsets swipeActionPadding =
+      EdgeInsets.symmetric(horizontal: 24, vertical: 14);
 
   // ─── Light Theme ────────────────────────────────────────────────────────────
   static ThemeData get lightTheme {

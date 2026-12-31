@@ -1,5 +1,5 @@
 import 'package:alarm/alarm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/widgets/alarm_ringing_dialog.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medi_assist/app/modules/prayer/views/widgets/next_prayer_card.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
@@ -9,6 +9,7 @@ import '../../../routes/app_pages.dart';
 import '../controllers/medicine_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
 import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/themes/app_theme.dart';
 import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
@@ -354,6 +355,7 @@ class _MedicineListItemState extends State<_MedicineListItem>
               children: [
                 // Edit action
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(medicine);
                     AppNavigator.toNamed(Routes.addEditMedicine);
@@ -369,6 +371,7 @@ class _MedicineListItemState extends State<_MedicineListItem>
                 ),
                 // Delete action
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.deleteMedicine(medicine);
                   },

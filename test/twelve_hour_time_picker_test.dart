@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:medi_assist/core/localization/app_locales.dart';
@@ -89,9 +88,7 @@ void main() {
       locale: const Locale('bn', 'BD'),
       localizationsDelegates: const [
         TwelveHourMaterialLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: const [Locale('bn', 'BD'), Locale('en', 'US')],
       home: Builder(builder: (context) {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
@@ -10,6 +10,7 @@ import '../../../routes/app_pages.dart';
 import '../controllers/medical_records_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
 import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/themes/app_theme.dart';
 import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
@@ -478,6 +479,7 @@ class _RecordListItemState extends State<_RecordListItem>
               extentRatio: 0.45,
               children: [
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(record);
                     AppNavigator.toNamed(
@@ -495,6 +497,7 @@ class _RecordListItemState extends State<_RecordListItem>
                   ),
                 ),
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) =>
                       widget.controller.deleteRecord(record),
                   backgroundColor: AppColors.danger,

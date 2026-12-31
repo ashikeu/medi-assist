@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/modules/home/controllers/home_controller.dart';
 import 'app/routes/app_pages.dart';
@@ -112,9 +111,7 @@ class _MediAssistAppState extends State<MediAssistApp>
         // delegate per type is loaded. It wraps that one to pin the time picker
         // to a 12-hour dial, which Bengali's own locale data does not do.
         TwelveHourMaterialLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocales.supportedLocales,
       builder: (context, child) {

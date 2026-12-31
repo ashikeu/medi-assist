@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/app_utils.dart';
@@ -8,6 +8,7 @@ import '../../../routes/app_pages.dart';
 import '../controllers/meal_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
 import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/themes/app_theme.dart';
 import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
@@ -323,6 +324,7 @@ class _MealListItemState extends State<_MealListItem>
               extentRatio: 0.45,
               children: [
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(meal);
                     AppNavigator.toNamed(Routes.addEditMeal);
@@ -337,6 +339,7 @@ class _MealListItemState extends State<_MealListItem>
                   ),
                 ),
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) => widget.controller.deleteMeal(meal),
                   backgroundColor: AppColors.danger,
                   foregroundColor: Colors.white,

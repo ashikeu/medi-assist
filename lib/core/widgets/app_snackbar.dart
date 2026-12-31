@@ -27,7 +27,7 @@
 import 'dart:async';
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../navigation/app_navigator.dart';
 
@@ -195,7 +195,10 @@ class _SnackbarBodyState extends State<_SnackbarBody>
   late final AnimationController _pulse = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 1),
-  )..repeat(reverse: true);
+  )..addStatusListener((status) {
+      if (status == AnimationStatus.completed) _pulse.reverse();
+      if (status == AnimationStatus.dismissed) _pulse.forward();
+    });
 
   late final Animation<double> _iconOpacity =
       Tween<double>(begin: 1, end: 0.4).animate(_pulse);
@@ -206,6 +209,7 @@ class _SnackbarBodyState extends State<_SnackbarBody>
   @override
   void initState() {
     super.initState();
+    _pulse.forward();
     // The blur behind the box has to be given the box's size, which is only
     // known once it has been laid out.
     WidgetsBinding.instance.addPostFrameCallback((_) {

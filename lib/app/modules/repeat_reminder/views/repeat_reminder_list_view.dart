@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 
 import '../../../../core/constants/app_colors.dart';
@@ -10,6 +10,7 @@ import '../../../routes/app_pages.dart';
 import '../controllers/repeat_reminder_controller.dart';
 import '../../../../core/state/live_consumer.dart';
 import '../../../../core/localization/translator.dart';
+import '../../../../core/themes/app_theme.dart';
 import '../../../../core/navigation/app_navigator.dart';
 
 class RepeatReminderListView extends LiveConsumerWidget {
@@ -212,6 +213,7 @@ class _RepeatReminderCard extends StatelessWidget {
           extentRatio: 0.45,
           children: [
             SlidableAction(
+              padding: AppTheme.swipeActionPadding,
               onPressed: (_) {
                 controller.prepareForEdit(reminder);
                 AppNavigator.toNamed(Routes.addEditRepeatReminder);
@@ -226,6 +228,7 @@ class _RepeatReminderCard extends StatelessWidget {
               ),
             ),
             SlidableAction(
+              padding: AppTheme.swipeActionPadding,
               onPressed: (_) => controller.deleteReminder(reminder),
               backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,

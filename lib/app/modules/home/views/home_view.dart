@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/home_header.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/module_card.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/permission_banner.dart';

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// How a page comes in. Going back plays the same movement in reverse.
 enum PageTransition { fade, fadeIn, rightToLeft, downToUp }

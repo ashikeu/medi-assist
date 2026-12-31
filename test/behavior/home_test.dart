@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/boot_warning_banner.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/permission_banner.dart';

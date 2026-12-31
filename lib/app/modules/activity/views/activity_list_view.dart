@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:medi_assist/app/routes/app_pages.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
@@ -8,6 +8,7 @@ import 'package:medi_assist/models/activity_model.dart';
 import '../controllers/activity_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
 import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/themes/app_theme.dart';
 import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
@@ -330,6 +331,7 @@ class _ActivityListItemState extends State<_ActivityListItem>
               extentRatio: 0.45,
               children: [
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(activity);
                     AppNavigator.toNamed(Routes.addEditActivity);
@@ -344,6 +346,7 @@ class _ActivityListItemState extends State<_ActivityListItem>
                   ),
                 ),
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) =>
                       widget.controller.deleteActivity(activity),
                   backgroundColor: AppColors.danger,
