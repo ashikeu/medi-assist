@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/data/location_catalog.dart';
@@ -22,6 +21,8 @@ import '../../../../models/prayer_location_model.dart';
 import '../../../../models/prayer_reminder_model.dart';
 import '../../../../models/prayer_settings_model.dart';
 import '../../../../core/state/live_notifier.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 /// What the Prayer screens show.
 @immutable
@@ -1002,7 +1003,7 @@ class PrayerController extends LiveNotifier<PrayerState> {
       loadReminders();
       final failure = await ReminderScheduler.schedulePrayerReminders();
 
-      Get.back();
+      AppNavigator.back();
       // Saved either way — but a reminder the OS refused has to be said out
       // loud, not reported as a success.
       if (failure != null) {
@@ -1043,7 +1044,7 @@ class PrayerController extends LiveNotifier<PrayerState> {
   }
 
   /// [closeEditor] is set when called from the edit screen, which closes
-  /// before the success message so `Get.back()` pops the route, not the
+  /// before the success message so `AppNavigator.back()` pops the route, not the
   /// snackbar.
   Future<void> deleteReminder(PrayerReminder reminder,
       {bool closeEditor = false}) async {
@@ -1061,7 +1062,7 @@ class PrayerController extends LiveNotifier<PrayerState> {
       await ReminderScheduler.schedulePrayerReminders();
       if (closeEditor) {
         editingReminder = null;
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess('prayer_reminder_deleted'.tr, title: 'deleted'.tr);
     } catch (e) {
@@ -1157,7 +1158,7 @@ class PrayerController extends LiveNotifier<PrayerState> {
       await ReminderScheduler.schedulePrayerReminders();
       refreshAll();
 
-      Get.back();
+      AppNavigator.back();
       AppUtils.showResultDialog(
         success: true,
         title: 'prayer_custom_saved'.tr,
@@ -1193,7 +1194,7 @@ class PrayerController extends LiveNotifier<PrayerState> {
       refreshAll();
       if (closeEditor) {
         editingCustomEvent = null;
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': event.name}),

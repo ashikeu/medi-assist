@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -7,6 +6,7 @@ import '../../../../core/prayer/calculation_params.dart';
 import '../../../../core/utils/time_utils.dart';
 import '../controllers/prayer_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
 
 /// Add or edit a custom prayer or event — Ishraq, Duha, a nightly wird, or a
 /// mosque's own jamaat time.

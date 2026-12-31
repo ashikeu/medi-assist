@@ -3,13 +3,12 @@ import 'package:alarm/alarm.dart';
 import 'package:alarm/utils/alarm_set.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 
 import 'app.dart';
 import 'core/constants/app_constants.dart';
 import 'core/localization/app_locales.dart';
-import 'core/localization/app_translations.dart';
+import 'core/localization/translator.dart';
 import 'core/services/alarm_sound_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/widgets/alarm_ringing_dialog.dart';
@@ -44,16 +43,11 @@ Future<void> main() async {
   await GetStorage.init(AppConstants.settingsBoxName);
 
   // ── Language ───────────────────────────────────────────────────────────────
-  // GetX only registers translations and sets `Get.locale` inside
-  // GetMaterialApp's initState, and `.tr` returns the raw key until it does.
-  // Everything below this line runs before that — `NotificationService`
-  // creates its notification channels during `initialize()`, and those names
-  // are what the user sees in Android's own settings. Seeding GetX here means
-  // `.tr` is usable from this point on; GetMaterialApp later sets the same
-  // values again, so nothing conflicts.
-  Get.addTranslations(AppTranslations().keys);
-  Get.locale = AppLocales.initial.locale;
-  Get.fallbackLocale = AppLocales.fallback.locale;
+  // `.tr` returns the raw key until this is set, and `NotificationService`
+  // names its notification channels during `initialize()` just below — names
+  // the user sees in Android's own settings.
+  Translator.locale = AppLocales.initial.locale;
+  Translator.fallbackLocale = AppLocales.fallback.locale;
 
   // ── Notifications (also resolves the device timezone) ──────────────────────
   await NotificationService.initialize();

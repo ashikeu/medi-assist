@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../../core/localization/localized_digits.dart';
 import '../../../../../core/services/prayer_service.dart';
 import '../prayer_times_view.dart';
+import '../../../../../core/localization/translator.dart';
 
 /// One row of the day's schedule.
 ///

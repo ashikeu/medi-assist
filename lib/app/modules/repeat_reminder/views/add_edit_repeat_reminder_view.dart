@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -11,6 +10,8 @@ import '../../../../core/widgets/notif_type_selector.dart';
 import '../../../../models/repeat_reminder_model.dart';
 import '../controllers/repeat_reminder_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 class AddEditRepeatReminderView extends LiveConsumerWidget {
   const AddEditRepeatReminderView({super.key});
@@ -108,7 +109,7 @@ class AddEditRepeatReminderView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -390,7 +391,7 @@ class AddEditRepeatReminderView extends LiveConsumerWidget {
     );
     final error = ValueNotifier<String?>(null);
 
-    final result = await Get.dialog<int>(
+    final result = await AppNavigator.dialog<int>(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text('repeat_interval_custom_title'.tr),
@@ -413,7 +414,7 @@ class AddEditRepeatReminderView extends LiveConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Get.back(),
+            onPressed: () => AppNavigator.back(),
             child: Text('cancel'.tr),
           ),
           ElevatedButton(
@@ -423,7 +424,7 @@ class AddEditRepeatReminderView extends LiveConsumerWidget {
                 error.value = problem;
                 return;
               }
-              Get.back(result: int.parse(field.text.trim()));
+              AppNavigator.back(result: int.parse(field.text.trim()));
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.repeatColor,

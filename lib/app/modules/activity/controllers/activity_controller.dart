@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/services/reminder_scheduler.dart';
 import 'package:medi_assist/core/services/storage_service.dart';
@@ -11,6 +10,8 @@ import 'package:medi_assist/models/alarm_sound_model.dart';
 import 'package:medi_assist/models/activity_model.dart';
 import 'package:medi_assist/core/state/app_container.dart';
 import 'package:medi_assist/core/state/live_notifier.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 /// What the Activity screens show.
 @immutable
@@ -178,7 +179,7 @@ class ActivityController extends LiveNotifier<ActivityState> {
           : null;
       final name = activity.name;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       // Saved either way — but a reminder the OS refused has to be said out
       // loud, not reported as a success.
       if (failure != null) {
@@ -223,7 +224,7 @@ class ActivityController extends LiveNotifier<ActivityState> {
           : null;
       final name = updated.name;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       if (failure != null) {
         showReminderFailure(failure, name: name);
       } else {
@@ -262,7 +263,7 @@ class ActivityController extends LiveNotifier<ActivityState> {
       _refreshCounts();
       if (closeEditor) {
         _resetForm();
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': activity.name}),

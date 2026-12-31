@@ -1,6 +1,6 @@
-import 'package:get/get.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/localization/translator.dart';
 
 /// Where an alarm's audio comes from.
 ///

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/services/reminder_scheduler.dart';
@@ -12,6 +11,8 @@ import 'package:medi_assist/models/alarm_sound_model.dart';
 import 'package:medi_assist/models/medicine_model.dart';
 import 'package:medi_assist/core/state/app_container.dart';
 import 'package:medi_assist/core/state/live_notifier.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 /// What the Medicine screens show.
 @immutable
@@ -166,7 +167,7 @@ class MedicineController extends LiveNotifier<MedicineState> {
           : null;
       final name = medicine.name;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       // The medicine is saved either way — but if the OS refused its reminder,
       // saying "added" and nothing else is how a user finds out at the dose
       // they miss.
@@ -212,7 +213,7 @@ class MedicineController extends LiveNotifier<MedicineState> {
           : null;
       final name = updated.name;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       if (failure != null) {
         showReminderFailure(failure, name: name);
       } else {
@@ -234,7 +235,7 @@ class MedicineController extends LiveNotifier<MedicineState> {
   }
 
   /// [closeEditor] is set when called from the edit screen, which closes
-  /// before the success message so `Get.back()` pops the route, not the
+  /// before the success message so `AppNavigator.back()` pops the route, not the
   /// snackbar.
   Future<void> deleteMedicine(Medicine medicine,
       {bool closeEditor = false}) async {
@@ -253,7 +254,7 @@ class MedicineController extends LiveNotifier<MedicineState> {
       _refreshCounts(); // ✅
       if (closeEditor) {
         _resetForm();
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': medicine.name}),

@@ -1,6 +1,5 @@
 import 'package:alarm/alarm.dart';
 import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
 import '../../models/medicine_model.dart';
 import '../../models/meal_model.dart';
 import '../../models/activity_model.dart';
@@ -14,6 +13,7 @@ import 'notification_service.dart';
 import 'prayer_service.dart';
 import 'schedule_outcome.dart';
 import 'storage_service.dart';
+import '../localization/translator.dart';
 
 /// Central scheduler — single entry point for all reminder scheduling.
 /// Routes each item to notification/alarm/both based on notificationType.

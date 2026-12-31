@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
@@ -8,6 +7,8 @@ import 'package:medi_assist/core/utils/time_utils.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/medical_records_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 class MedicalRecordsView extends LiveConsumerWidget {
   const MedicalRecordsView({super.key});
@@ -115,7 +116,7 @@ class MedicalRecordsView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -511,7 +512,7 @@ class _RecordTypeCardState extends State<_RecordTypeCard>
             onTapUp: (_) {
               setState(() => _isPressed = false);
               widget.controller.loadRecordsByType(type);
-              Get.toNamed(
+              AppNavigator.toNamed(
                 Routes.medicalRecordDetail,
                 arguments: {'type': type},
               );

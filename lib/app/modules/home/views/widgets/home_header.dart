@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import '../../../../routes/app_pages.dart';
 import '../../controllers/home_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 class HomeHeader extends StatelessWidget {
   final HomeController controller;
@@ -80,7 +81,7 @@ class HomeHeader extends StatelessWidget {
                           const SizedBox(width: 8),
                           // Settings button
                           GestureDetector(
-                            onTap: () => Get.toNamed(Routes.settings),
+                            onTap: () => AppNavigator.toNamed(Routes.settings),
                             child: Container(
                               width: 40,
                               height: 40,

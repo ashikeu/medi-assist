@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
@@ -10,6 +9,7 @@ import '../../../../core/widgets/notif_type_selector.dart';
 import '../controllers/prayer_controller.dart';
 import 'prayer_reminders_view.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
 
 /// Add or edit one reminder: which prayer, how far before or after it, how it
 /// should announce itself, and what it should say.

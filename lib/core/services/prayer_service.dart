@@ -1,6 +1,5 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 
 import '../../models/prayer_location_model.dart';
 import '../../models/prayer_reminder_model.dart';
@@ -10,6 +9,7 @@ import '../prayer/prayer_times.dart';
 import 'storage_service.dart';
 import '../state/app_container.dart';
 import '../state/live_notifier.dart';
+import '../localization/translator.dart';
 
 /// One row of a day's prayer schedule: a calculated prayer, a sun event or a
 /// user-defined entry, resolved to actual instants.

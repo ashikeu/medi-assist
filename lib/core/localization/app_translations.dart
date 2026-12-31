@@ -1,9 +1,7 @@
-import 'package:get/get.dart';
-
 /// Every user-facing string in the app, in each supported language.
 ///
-/// Resolved through GetX's `.tr` extension, which reads `Get.locale` at build
-/// time — so `Get.updateLocale` (see `AppLocales.change`) re-renders the whole
+/// Resolved through the `.tr` extension, which reads `Translator.locale` at build
+/// time — so `Translator.updateLocale` (see `AppLocales.change`) re-renders the whole
 /// app in the new language with no restart.
 ///
 /// Two rules keep this file honest:
@@ -12,8 +10,7 @@ import 'package:get/get.dart';
 ///  * anything with a runtime value in it uses `trParams` with a named
 ///    placeholder rather than string interpolation, because word order differs
 ///    between the two languages.
-class AppTranslations extends Translations {
-  @override
+class AppTranslations {
   Map<String, Map<String, String>> get keys => {
         'en_US': _en,
         'bn_BD': _bn,

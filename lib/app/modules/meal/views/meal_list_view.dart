@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
@@ -8,6 +7,8 @@ import 'package:medi_assist/models/meal_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/meal_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
 class MealListView extends LiveConsumerWidget {
@@ -51,7 +52,7 @@ class MealListView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -134,7 +135,7 @@ class MealListView extends LiveConsumerWidget {
                 ? GestureDetector(
                     onTap: () {
                       controller.clearSearch();
-                      FocusScope.of(Get.context!).unfocus();
+                      FocusScope.of(AppNavigator.context!).unfocus();
                     },
                     child: const Icon(Icons.close_rounded, size: 18),
                   )
@@ -234,7 +235,7 @@ class MealListView extends LiveConsumerWidget {
     return FloatingActionButton.extended(
       onPressed: () {
         controller.prepareForAdd();
-        Get.toNamed(Routes.addEditMeal);
+        AppNavigator.toNamed(Routes.addEditMeal);
       },
       backgroundColor: AppColors.mealColor,
       foregroundColor: Colors.white,
@@ -324,7 +325,7 @@ class _MealListItemState extends State<_MealListItem>
                 SlidableAction(
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(meal);
-                    Get.toNamed(Routes.addEditMeal);
+                    AppNavigator.toNamed(Routes.addEditMeal);
                   },
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,

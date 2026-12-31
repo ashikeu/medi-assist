@@ -14,7 +14,7 @@ ProviderContainer _container = _create();
 /// It lives outside the widget tree because much of the app does too: the
 /// alarm listener in `main.dart`, the notification callbacks and
 /// `ReminderScheduler` all reach services with no `BuildContext` in sight.
-/// `app.dart` exposes this same container to widgets.
+/// Widgets read it through `LiveConsumer`, so there is no `ProviderScope`.
 ProviderContainer get appContainer => _container;
 
 /// Throws every service and controller away, so each test starts clean.

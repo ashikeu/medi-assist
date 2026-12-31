@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/prayer/calculation_params.dart';
@@ -9,6 +8,8 @@ import '../controllers/prayer_controller.dart';
 import 'widgets/next_prayer_card.dart';
 import 'widgets/prayer_row_tile.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 /// The prayer module's home: today's schedule, the countdown to the next
 /// prayer, and the way in to everything else.
@@ -52,7 +53,7 @@ class PrayerTimesView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -81,13 +82,13 @@ class PrayerTimesView extends LiveConsumerWidget {
       actions: [
         IconButton(
           tooltip: 'prayer_calendar_title'.tr,
-          onPressed: () => Get.toNamed(Routes.prayerCalendar),
+          onPressed: () => AppNavigator.toNamed(Routes.prayerCalendar),
           icon: const Icon(Icons.calendar_month_rounded,
               color: AppColors.prayerColor),
         ),
         IconButton(
           tooltip: 'prayer_settings_title'.tr,
-          onPressed: () => Get.toNamed(Routes.prayerSettings),
+          onPressed: () => AppNavigator.toNamed(Routes.prayerSettings),
           icon: const Icon(Icons.tune_rounded, color: AppColors.prayerColor),
         ),
       ],
@@ -97,7 +98,7 @@ class PrayerTimesView extends LiveConsumerWidget {
   // ─── Location ─────────────────────────────────────────────────────────────
   Widget _buildLocationCard(PrayerController controller, bool isDark) {
     return InkWell(
-      onTap: () => Get.toNamed(Routes.prayerLocation),
+      onTap: () => AppNavigator.toNamed(Routes.prayerLocation),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -259,7 +260,7 @@ class PrayerTimesView extends LiveConsumerWidget {
                       ? null
                       : controller.formatInstant(entry.end),
                   reminderCount: controller.activeReminderCountFor(entry.id),
-                  onTap: () => Get.toNamed(
+                  onTap: () => AppNavigator.toNamed(
                     Routes.prayerReminders,
                     arguments: entry.id,
                   ),
@@ -278,7 +279,7 @@ class PrayerTimesView extends LiveConsumerWidget {
           icon: Icons.notifications_active_outlined,
           title: 'prayer_reminders_title'.tr,
           subtitle: 'prayer_reminders_subtitle'.tr,
-          onTap: () => Get.toNamed(Routes.prayerReminders),
+          onTap: () => AppNavigator.toNamed(Routes.prayerReminders),
         ),
         const SizedBox(height: 10),
         _ActionTile(
@@ -288,7 +289,7 @@ class PrayerTimesView extends LiveConsumerWidget {
           subtitle: 'prayer_custom_subtitle'.tr,
           onTap: () {
             controller.prepareCustomForAdd();
-            Get.toNamed(Routes.addEditCustomPrayer);
+            AppNavigator.toNamed(Routes.addEditCustomPrayer);
           },
         ),
         const SizedBox(height: 10),
@@ -297,7 +298,7 @@ class PrayerTimesView extends LiveConsumerWidget {
           icon: Icons.explore_outlined,
           title: 'prayer_settings_title'.tr,
           subtitle: 'prayer_settings_subtitle'.tr,
-          onTap: () => Get.toNamed(Routes.prayerSettings),
+          onTap: () => AppNavigator.toNamed(Routes.prayerSettings),
         ),
       ],
     );

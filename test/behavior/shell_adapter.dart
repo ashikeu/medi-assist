@@ -1,28 +1,28 @@
 import 'package:flutter/widgets.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/app.dart';
 import 'package:medi_assist/core/localization/app_locales.dart';
-import 'package:medi_assist/core/localization/app_translations.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 import 'package:medi_assist/core/state/app_container.dart';
+import 'package:medi_assist/core/widgets/app_snackbar.dart';
 
-/// The only file in these tests that knows which library runs the app shell.
+/// The only file in these tests that knows how the app shell is built.
 
 /// What `main()` seeds before the first frame.
 void seedShell() {
-  Get.testMode = false;
-  Get.addTranslations(AppTranslations().keys);
-  Get.locale = AppLocales.initial.locale;
-  Get.fallbackLocale = AppLocales.fallback.locale;
+  Translator.locale = AppLocales.initial.locale;
+  Translator.fallbackLocale = AppLocales.fallback.locale;
 }
 
 Widget rootWidget() => const MediAssistApp();
 
 void disposeShell() {
-  Get.reset();
+  AppSnackbar.reset();
+  AppNavigator.reset();
   resetAppContainer();
 }
 
 void goTo(String route, {Object? arguments}) =>
-    Get.toNamed(route, arguments: arguments);
+    AppNavigator.toNamed(route, arguments: arguments);
 
-void goBack() => Get.back();
+void goBack() => AppNavigator.back();

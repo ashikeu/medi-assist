@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 
 // ✅ FIXED: All relative imports — no package:medi_assist/
 import '../../../../core/services/boot_health.dart';

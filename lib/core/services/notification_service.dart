@@ -3,13 +3,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import '../constants/app_constants.dart';
 import 'schedule_outcome.dart';
 import '../state/app_container.dart';
+import '../localization/translator.dart';
+import '../navigation/app_navigator.dart';
 
 // ─── Pending notification route key (for background taps) ────────────────────
 const String _kPendingRouteKey = 'pending_notification_route';
@@ -103,7 +104,7 @@ class NotificationService {
   }
 
   // ─── Background notification tap (app was killed) ─────────────────────────
-  // Runs in a background isolate — cannot use GetX here
+  // Runs in a background isolate — cannot use the app's services here
   // Save the route to storage, pick it up when app opens
   @pragma('vm:entry-point')
   static void _onBackgroundNotificationTap(NotificationResponse response) {
@@ -127,9 +128,9 @@ class NotificationService {
     if (payload == null || payload.isEmpty) return;
     final route = _payloadToRoute(payload);
     if (route != null) {
-      // Small delay to ensure GetMaterialApp is ready
+      // Small delay to ensure the navigator is ready
       Future.delayed(const Duration(milliseconds: 300), () {
-        Get.toNamed(route);
+        AppNavigator.toNamed(route);
       });
     }
   }
@@ -189,9 +190,9 @@ class NotificationService {
     }
 
     if (route == null) return;
-    // Give GetMaterialApp time to install its navigator before pushing.
+    // Give the app time to install its navigator before pushing.
     await Future.delayed(const Duration(milliseconds: 800));
-    Get.toNamed(route);
+    AppNavigator.toNamed(route);
   }
 
   // ─── Create notification channels (Android) ───────────────────────────────
@@ -201,7 +202,7 @@ class NotificationService {
   /// existing channel's name and description in place rather than creating a
   /// duplicate. That is what lets the channel list in Android's own settings
   /// follow a language change — the channels themselves are created once, by
-  /// `initialize()`, which `main()` calls after seeding `Get.locale`.
+  /// `initialize()`, which `main()` calls after setting `Translator.locale`.
   static Future<void> refreshChannels() async {
     if (!Platform.isAndroid) return;
     await _createChannels();

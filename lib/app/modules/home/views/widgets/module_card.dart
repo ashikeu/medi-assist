@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../controllers/home_controller.dart';
 import '../../../../../core/state/app_container.dart';
+import '../../../../../core/navigation/app_navigator.dart';
 
 class ModuleCard extends StatefulWidget {
   final String title;
@@ -95,7 +95,7 @@ class _ModuleCardState extends State<ModuleCard>
         onTapDown: (_) => setState(() => _isPressed = true),
         onTapUp: (_) async {
           setState(() => _isPressed = false);
-          await Get.toNamed(widget.route);
+          await AppNavigator.toNamed(widget.route);
           // The dashboard counters are read once on init, so without this a
           // medicine added on the next screen leaves a stale count behind.
           if (appContainer.exists(homeControllerProvider)) {

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/services/alarm_sound_service.dart';
 import '../../../../core/services/notification_service.dart';
@@ -23,6 +22,7 @@ import '../../meal/controllers/meal_controller.dart';
 import '../../medical_records/controllers/medical_records_controller.dart';
 import '../../medicine/controllers/medicine_controller.dart';
 import '../../../../core/state/live_notifier.dart';
+import '../../../../core/localization/translator.dart';
 
 /// What the Settings screens show.
 @immutable
@@ -56,7 +56,7 @@ class SettingsState {
 
   /// Language tag currently in effect, e.g. `bn_BD`.
   ///
-  /// `Get.locale` is the real source of truth; this mirrors it so the picker
+  /// `Translator.locale` is the real source of truth; this mirrors it so the picker
   /// can repaint its tick the instant a row is tapped.
   final String languageTag;
 
@@ -259,8 +259,8 @@ class SettingsController extends LiveNotifier<SettingsState> {
   // ─── Language ────────────────────────────────────────────────────────────────
   /// Switches the app's language and persists the choice.
   ///
-  /// Takes effect immediately: `AppLocales.change` calls `Get.updateLocale`,
-  /// which rebuilds every screen, so there is nothing for the user to restart.
+  /// Takes effect immediately: `AppLocales.change` calls
+  /// `Translator.updateLocale`, which rebuilds every screen, so there is nothing for the user to restart.
   Future<void> changeLanguage(AppLanguage language) async {
     if (languageTag == language.tag) return;
 

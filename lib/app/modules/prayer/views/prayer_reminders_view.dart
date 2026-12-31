@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -11,6 +10,8 @@ import '../../../../models/prayer_reminder_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/prayer_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 /// Per-prayer reminder configuration.
 ///
@@ -24,7 +25,7 @@ class PrayerRemindersView extends LiveConsumerWidget {
     final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final focusedPrayerId =
-        Get.arguments is String ? Get.arguments as String : null;
+        AppNavigator.arguments is String ? AppNavigator.arguments as String : null;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -108,7 +109,7 @@ class PrayerRemindersView extends LiveConsumerWidget {
     return OutlinedButton.icon(
       onPressed: () {
         controller.prepareCustomForAdd();
-        Get.toNamed(Routes.addEditCustomPrayer);
+        AppNavigator.toNamed(Routes.addEditCustomPrayer);
       },
       icon: const Icon(Icons.add_rounded, size: 18),
       label: Text('prayer_custom_add'.tr),
@@ -174,7 +175,7 @@ class _PrayerReminderGroup extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: () {
                         controller.prepareReminderForAdd(prayerId);
-                        Get.toNamed(Routes.addEditPrayerReminder);
+                        AppNavigator.toNamed(Routes.addEditPrayerReminder);
                       },
                       icon: const Icon(Icons.add_rounded, size: 17),
                       label: Text('prayer_reminder_add'.tr),
@@ -268,7 +269,7 @@ class _PrayerReminderGroup extends StatelessWidget {
               switch (value) {
                 case 'edit':
                   controller.prepareCustomForEdit(event);
-                  Get.toNamed(Routes.addEditCustomPrayer);
+                  AppNavigator.toNamed(Routes.addEditCustomPrayer);
                 case 'toggle':
                   controller.toggleCustomEvent(event);
                 case 'delete':
@@ -315,7 +316,7 @@ class _PrayerReminderGroup extends StatelessWidget {
     return InkWell(
       onTap: () {
         controller.prepareReminderForEdit(reminder);
-        Get.toNamed(Routes.addEditPrayerReminder);
+        AppNavigator.toNamed(Routes.addEditPrayerReminder);
       },
       borderRadius: BorderRadius.circular(10),
       child: Padding(

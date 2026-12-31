@@ -4,7 +4,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../models/alarm_sound_model.dart';
@@ -13,6 +12,7 @@ import '../utils/id_generator.dart';
 import 'storage_service.dart';
 import '../state/app_container.dart';
 import '../state/live_notifier.dart';
+import '../localization/translator.dart';
 
 /// Why importing a sound did not produce one.
 enum SoundImportFailure {

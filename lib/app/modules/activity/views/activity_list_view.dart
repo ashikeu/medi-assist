@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/app/routes/app_pages.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/app_utils.dart';
@@ -8,6 +7,8 @@ import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/models/activity_model.dart';
 import '../controllers/activity_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
 class ActivityListView extends LiveConsumerWidget {
@@ -56,7 +57,7 @@ class ActivityListView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -139,7 +140,7 @@ class ActivityListView extends LiveConsumerWidget {
                 ? GestureDetector(
                     onTap: () {
                       controller.clearSearch();
-                      FocusScope.of(Get.context!).unfocus();
+                      FocusScope.of(AppNavigator.context!).unfocus();
                     },
                     child: const Icon(Icons.close_rounded, size: 18),
                   )
@@ -241,7 +242,7 @@ class ActivityListView extends LiveConsumerWidget {
     return FloatingActionButton.extended(
       onPressed: () {
         controller.prepareForAdd();
-        Get.toNamed(Routes.addEditActivity);
+        AppNavigator.toNamed(Routes.addEditActivity);
       },
       backgroundColor: AppColors.activityColor,
       foregroundColor: Colors.white,
@@ -331,7 +332,7 @@ class _ActivityListItemState extends State<_ActivityListItem>
                 SlidableAction(
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(activity);
-                    Get.toNamed(Routes.addEditActivity);
+                    AppNavigator.toNamed(Routes.addEditActivity);
                   },
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,

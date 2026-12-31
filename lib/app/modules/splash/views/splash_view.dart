@@ -1,12 +1,13 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 // ✅ FIXED: All relative imports
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/services/permission_service.dart';
 import '../../../../core/services/storage_service.dart';
 import '../../../routes/app_pages.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -86,7 +87,7 @@ class _SplashViewState extends State<SplashView> with TickerProviderStateMixin {
     await _progressController.forward();
     await Future.delayed(const Duration(milliseconds: 300));
 
-    if (mounted) Get.offAllNamed(Routes.home);
+    if (mounted) AppNavigator.offAllNamed(Routes.home);
   }
 
   /// ✅ FIXED: Only asks for permissions on first launch ever.

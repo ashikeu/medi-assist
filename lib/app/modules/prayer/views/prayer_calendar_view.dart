@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
 import '../../../../core/prayer/calculation_params.dart';
 import '../controllers/prayer_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
 
 /// The weekly and monthly timetables.
 ///

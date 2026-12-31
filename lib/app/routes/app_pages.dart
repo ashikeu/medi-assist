@@ -1,5 +1,6 @@
-import 'package:get/get.dart';
+import 'package:flutter/widgets.dart';
 
+import '../../core/navigation/app_page_route.dart';
 import '../modules/home/views/home_view.dart';
 import '../modules/medicine/views/medicine_list_view.dart';
 import '../modules/medicine/views/add_edit_medicine_view.dart';
@@ -29,111 +30,121 @@ class AppPages {
 
   static const initial = Routes.splash;
 
-  static final routes = [
-    GetPage(
+  static final List<AppPage> routes = [
+    AppPage(
       name: Routes.splash,
       page: () => const SplashView(),
-      transition: Transition.fade,
+      transition: PageTransition.fade,
     ),
-    GetPage(
+    AppPage(
       name: Routes.home,
       page: () => const HomeView(),
-      transition: Transition.fadeIn,
+      transition: PageTransition.fadeIn,
     ),
-    GetPage(
+    AppPage(
       name: Routes.medicine,
       page: () => const MedicineListView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditMedicine,
       page: () => const AddEditMedicineView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.meal,
       page: () => const MealListView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditMeal,
       page: () => const AddEditMealView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.medicalRecords,
       page: () => const MedicalRecordsView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.medicalRecordDetail,
       page: () => const MedicalRecordDetailView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditMedicalRecord,
       page: () => const AddEditMedicalRecordView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.activity,
       page: () => const ActivityListView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditActivity,
       page: () => const AddEditActivityView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.prayer,
       page: () => const PrayerTimesView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.prayerCalendar,
       page: () => const PrayerCalendarView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.prayerLocation,
       page: () => const PrayerLocationView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.prayerSettings,
       page: () => const PrayerSettingsView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.prayerReminders,
       page: () => const PrayerRemindersView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditPrayerReminder,
       page: () => const AddEditPrayerReminderView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditCustomPrayer,
       page: () => const AddEditCustomPrayerView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.repeatReminder,
       page: () => const RepeatReminderListView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
-    GetPage(
+    AppPage(
       name: Routes.addEditRepeatReminder,
       page: () => const AddEditRepeatReminderView(),
-      transition: Transition.downToUp,
+      transition: PageTransition.downToUp,
     ),
-    GetPage(
+    AppPage(
       name: Routes.settings,
       page: () => const SettingsView(),
-      transition: Transition.rightToLeft,
+      transition: PageTransition.rightToLeft,
     ),
   ];
-} 
+
+  static Route<dynamic> onGenerateRoute(RouteSettings settings) => AppPageRoute(
+        page: routes.firstWhere((page) => page.name == settings.name),
+        settings: settings,
+      );
+
+  /// Just the one route. Flutter's default would also build a page for every
+  /// parent path, and there is none at "/".
+  static List<Route<dynamic>> onGenerateInitialRoutes(String name) =>
+      [onGenerateRoute(RouteSettings(name: name))];
+}

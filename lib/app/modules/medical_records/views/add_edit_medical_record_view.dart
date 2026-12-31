@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
@@ -7,6 +6,8 @@ import 'package:medi_assist/core/utils/medical_units.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import '../controllers/medical_records_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 class AddEditMedicalRecordView extends LiveConsumerWidget {
   const AddEditMedicalRecordView({super.key});
@@ -14,7 +15,7 @@ class AddEditMedicalRecordView extends LiveConsumerWidget {
   @override
   Widget build(BuildContext context, LiveRef ref) {
     final controller = ref.watch(medicalRecordsControllerProvider.notifier);
-    final args = Get.arguments as Map<String, dynamic>? ?? {};
+    final args = AppNavigator.arguments as Map<String, dynamic>? ?? {};
     final type = args['type'] as String? ?? controller.currentType;
     final isEditing = controller.editingRecord != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -95,7 +96,7 @@ class AddEditMedicalRecordView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(

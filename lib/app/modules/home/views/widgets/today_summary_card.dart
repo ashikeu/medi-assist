@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import '../../../../../core/localization/localized_digits.dart';
 import '../../controllers/home_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
 
 class TodaySummaryCard extends StatelessWidget {
   final HomeController controller;

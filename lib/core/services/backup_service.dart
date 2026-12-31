@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -17,6 +16,8 @@ import '../../models/medical_record_model.dart';
 import '../../models/prayer_reminder_model.dart';
 import '../../models/repeat_reminder_model.dart';
 import '../state/app_container.dart';
+import '../localization/translator.dart';
+import '../navigation/app_navigator.dart';
 
 enum BackupResult { success, cancelled, failed }
 
@@ -267,7 +268,7 @@ class BackupService {
 
   // ─── Show Import Confirmation Dialog ─────────────────────────────────────────
   Future<bool> _showImportConfirmation(_BackupPayload payload) async {
-    return await Get.dialog<bool>(
+    return await AppNavigator.dialog<bool>(
           AlertDialog(
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -317,11 +318,11 @@ class BackupService {
             ),
             actions: [
               TextButton(
-                onPressed: () => Get.back(result: false),
+                onPressed: () => AppNavigator.back(result: false),
                 child: Text('cancel'.tr),
               ),
               ElevatedButton(
-                onPressed: () => Get.back(result: true),
+                onPressed: () => AppNavigator.back(result: true),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF6366F1),
                   foregroundColor: Colors.white,

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import '../../../../core/localization/app_locales.dart';
@@ -9,6 +8,8 @@ import '../../../../core/widgets/alarm_sound_picker.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/settings_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 class SettingsView extends LiveConsumerWidget {
   const SettingsView({super.key});
@@ -111,7 +112,7 @@ class SettingsView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -487,7 +488,7 @@ class SettingsView extends LiveConsumerWidget {
             iconColor: AppColors.prayerColor,
             title: 'prayer_location_title'.tr,
             subtitle: controller.prayerLocationLabel,
-            onTap: () => Get.toNamed(Routes.prayerLocation),
+            onTap: () => AppNavigator.toNamed(Routes.prayerLocation),
             showDivider: true,
           );
         }),
@@ -497,7 +498,7 @@ class SettingsView extends LiveConsumerWidget {
           iconColor: AppColors.prayerColor,
           title: 'prayer_settings_title'.tr,
           subtitle: 'prayer_settings_subtitle'.tr,
-          onTap: () => Get.toNamed(Routes.prayerSettings),
+          onTap: () => AppNavigator.toNamed(Routes.prayerSettings),
           showDivider: true,
         ),
         _SettingsTile(
@@ -506,7 +507,7 @@ class SettingsView extends LiveConsumerWidget {
           iconColor: AppColors.prayerColor,
           title: 'prayer_reminders_title'.tr,
           subtitle: 'prayer_reminders_subtitle'.tr,
-          onTap: () => Get.toNamed(Routes.prayerReminders),
+          onTap: () => AppNavigator.toNamed(Routes.prayerReminders),
           showDivider: false,
         ),
       ],

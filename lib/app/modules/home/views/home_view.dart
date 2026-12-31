@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/home_header.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/module_card.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/permission_banner.dart';
@@ -10,6 +9,7 @@ import 'package:medi_assist/core/constants/app_colors.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/home_controller.dart';
 import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
 
 class HomeView extends LiveConsumerWidget {
   const HomeView({super.key});

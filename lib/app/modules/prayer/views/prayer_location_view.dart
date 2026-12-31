@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/data/location_catalog.dart';
 import '../controllers/prayer_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
 
 /// Where the user chooses the place prayer times are calculated for: GPS,
 /// the bundled country → division → district → area catalogue, or a

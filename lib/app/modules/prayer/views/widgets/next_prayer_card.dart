@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../controllers/prayer_controller.dart';
 import '../../../../../core/state/live_consumer.dart';
+import '../../../../../core/localization/translator.dart';
 
 /// The gradient hero card: which prayer is next, when it is, and how long
 /// there is left.

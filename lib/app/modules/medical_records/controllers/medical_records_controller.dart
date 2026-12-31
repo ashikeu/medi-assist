@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/services/storage_service.dart';
@@ -10,6 +9,8 @@ import 'package:medi_assist/core/utils/id_generator.dart';
 import 'package:medi_assist/models/medical_record_model.dart';
 import 'package:medi_assist/core/state/app_container.dart';
 import 'package:medi_assist/core/state/live_notifier.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 /// What the MedicalRecords screens show.
 @immutable
@@ -269,7 +270,7 @@ class MedicalRecordsController extends LiveNotifier<MedicalRecordsState> {
       _showMonthOf(record.dateTime);
 
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       AppUtils.showResultDialog(
         success: true,
         title: 'medical_added_for'.trParams({'label': getLabelForType(type)}),
@@ -308,7 +309,7 @@ class MedicalRecordsController extends LiveNotifier<MedicalRecordsState> {
       _showMonthOf(updated.dateTime);
 
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       AppUtils.showResultDialog(
         success: true,
         title: 'updated'.tr,

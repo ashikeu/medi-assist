@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../controllers/home_controller.dart';
 import '../../../../../core/state/live_consumer.dart';
+import '../../../../../core/localization/translator.dart';
 
 /// Surfaces whether reminders can actually fire on time.
 ///

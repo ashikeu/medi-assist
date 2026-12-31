@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -7,6 +6,8 @@ import '../../../../core/prayer/calculation_params.dart';
 import '../../../../models/prayer_settings_model.dart';
 import '../controllers/prayer_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 /// Calculation method, madhab, high-latitude rule, twilight angles and the
 /// per-prayer minute adjustments.
@@ -272,7 +273,7 @@ class PrayerSettingsView extends LiveConsumerWidget {
     required Future<void> Function(double?) onSave,
   }) async {
     final field = TextEditingController(text: current.toString());
-    final result = await Get.dialog<double?>(
+    final result = await AppNavigator.dialog<double?>(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text(title, style: const TextStyle(fontSize: 16)),
@@ -291,17 +292,17 @@ class PrayerSettingsView extends LiveConsumerWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Get.back(result: null),
+            onPressed: () => AppNavigator.back(result: null),
             child: Text('cancel'.tr),
           ),
           ElevatedButton(
             onPressed: () {
               final parsed = double.tryParse(field.text.trim());
               if (parsed == null || parsed < 0 || parsed > 30) {
-                Get.back(result: null);
+                AppNavigator.back(result: null);
                 return;
               }
-              Get.back(result: parsed);
+              AppNavigator.back(result: parsed);
             },
             style:
                 ElevatedButton.styleFrom(backgroundColor: AppColors.prayerColor),
@@ -320,7 +321,7 @@ class PrayerSettingsView extends LiveConsumerWidget {
     required int current,
   }) async {
     final options = <int?>[null, 0, 60, 75, 90, 120];
-    final result = await Get.dialog<Object?>(
+    final result = await AppNavigator.dialog<Object?>(
       SimpleDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         title: Text('prayer_isha_interval'.tr,
@@ -328,7 +329,7 @@ class PrayerSettingsView extends LiveConsumerWidget {
         children: options
             .map(
               (option) => SimpleDialogOption(
-                onPressed: () => Get.back(result: option ?? 'auto'),
+                onPressed: () => AppNavigator.back(result: option ?? 'auto'),
                 child: Text(
                   option == null
                       ? 'prayer_isha_interval_auto'.tr

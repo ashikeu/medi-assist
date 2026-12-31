@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -10,6 +9,8 @@ import '../../../../models/repeat_reminder_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/repeat_reminder_controller.dart';
 import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 class RepeatReminderListView extends LiveConsumerWidget {
   const RepeatReminderListView({super.key});
@@ -60,7 +61,7 @@ class RepeatReminderListView extends LiveConsumerWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -170,7 +171,7 @@ class RepeatReminderListView extends LiveConsumerWidget {
     return FloatingActionButton.extended(
       onPressed: () {
         controller.prepareForAdd();
-        Get.toNamed(Routes.addEditRepeatReminder);
+        AppNavigator.toNamed(Routes.addEditRepeatReminder);
       },
       backgroundColor: AppColors.repeatColor,
       foregroundColor: Colors.white,
@@ -213,7 +214,7 @@ class _RepeatReminderCard extends StatelessWidget {
             SlidableAction(
               onPressed: (_) {
                 controller.prepareForEdit(reminder);
-                Get.toNamed(Routes.addEditRepeatReminder);
+                AppNavigator.toNamed(Routes.addEditRepeatReminder);
               },
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -240,7 +241,7 @@ class _RepeatReminderCard extends StatelessWidget {
         child: GestureDetector(
           onTap: () {
             controller.prepareForEdit(reminder);
-            Get.toNamed(Routes.addEditRepeatReminder);
+            AppNavigator.toNamed(Routes.addEditRepeatReminder);
           },
           child: _buildCard(),
         ),

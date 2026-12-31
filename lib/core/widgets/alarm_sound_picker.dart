@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 
 import '../../models/alarm_sound_model.dart';
 import '../constants/app_colors.dart';
 import '../services/alarm_sound_service.dart';
 import '../state/live_consumer.dart';
 import '../utils/app_utils.dart';
+import '../localization/translator.dart';
 
 /// The form row that shows which sound an alarm will play and opens the
 /// picker.

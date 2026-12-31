@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import '../constants/app_colors.dart';
 import '../constants/app_constants.dart';
+import '../localization/translator.dart';
 
 /// Reusable notification type selector used in medicine, meal & activity forms.
 class NotifTypeSelector extends StatelessWidget {

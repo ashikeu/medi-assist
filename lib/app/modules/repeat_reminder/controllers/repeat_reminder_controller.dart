@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -13,6 +12,8 @@ import '../../../../models/alarm_sound_model.dart';
 import '../../../../models/repeat_reminder_model.dart';
 import '../../../../core/state/app_container.dart';
 import '../../../../core/state/live_notifier.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 /// What the RepeatReminder screens show.
 @immutable
@@ -230,7 +231,7 @@ class RepeatReminderController extends LiveNotifier<RepeatReminderState> {
       final failure = await ReminderScheduler.scheduleRepeatReminders();
       final name = reminder.title;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       // Saved either way — but a reminder the OS refused has to be said out
       // loud, not reported as a success.
       if (failure != null) {
@@ -266,7 +267,7 @@ class RepeatReminderController extends LiveNotifier<RepeatReminderState> {
       final failure = await ReminderScheduler.scheduleRepeatReminders();
       final name = updated.title;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       if (failure != null) {
         showReminderFailure(failure, name: name);
       } else {
@@ -307,7 +308,7 @@ class RepeatReminderController extends LiveNotifier<RepeatReminderState> {
       await ReminderScheduler.scheduleRepeatReminders();
       if (closeEditor) {
         _resetForm();
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': reminder.title}),

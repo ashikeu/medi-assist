@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import '../services/storage_service.dart';
 import '../services/notification_service.dart';
 import '../services/alarm_service.dart';
@@ -22,9 +21,4 @@ void createServices() {
   // calculation settings when it is created.
   appContainer.read(prayerServiceProvider);
   appContainer.read(deviceLocationServiceProvider);
-}
-
-class InitialBinding extends Bindings {
-  @override
-  void dependencies() => createServices();
 }
