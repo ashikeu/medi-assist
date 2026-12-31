@@ -26,15 +26,38 @@ Requires Flutter >=3.50.0 / Dart >=3.14.0, Gradle 9.5.0, AGP 9.3.1, Kotlin 2.4.2
 
 ## Architecture
 
-### GetX module pattern
+### Riverpod module pattern
 
-Each feature lives under `lib/app/modules/<name>/` with `bindings/`, `controllers/`, `views/` (mirrors the standard GetX CLI layout). Routes are declared in `lib/app/routes/app_pages.dart` (+ `app_routes.dart`, a `part` file with the `Routes` name constants) — every screen has a `GetPage` there wiring page + binding + transition.
+Each feature lives under `lib/app/modules/<name>/` with `controllers/` and `views/`. Routes are declared in `lib/app/routes/app_pages.dart` (+ `app_routes.dart`, a `part` file with the `Routes` name constants) — every screen has an `AppPage` there wiring name + page + transition.
 
-The prayer module is the one with several screens sharing one controller (times, calendar, location, calculation settings, reminders), so `PrayerBinding` uses `fenix: true`: they navigate between each other freely, and a plain `lazyPut` leaves a disposed controller behind as soon as the first of them is popped.
+State is Riverpod 3 without code generation, in a shape that differs from most Riverpod apps (`lib/core/state/`):
 
-Global singleton services are registered once in `lib/core/bindings/initial_binding.dart` (`InitialBinding`, set as `GetMaterialApp.initialBinding` in `lib/app.dart`) as `permanent: true`: `StorageService`, `NotificationService`, `AlarmService`, `PermissionService`, `BackupService`, `PrayerService`, `DeviceLocationService`. Controllers reach them via the `ClassName.to` static getter (`Get.find()`), not constructor injection. `PrayerService` reads its saved state in `onInit`, so it must stay registered after `StorageService`.
+- **One container, outside the widget tree.** `appContainer` is created with automatic retry off. The alarm listener, notification callbacks and `ReminderScheduler` have no `BuildContext`, so services and controllers are reached through static `ClassName.to` getters that read it. There is **no `ProviderScope`**, so a plain `ConsumerWidget` throws; use `LiveConsumer` / `LiveConsumerWidget`. Don't add a scope: it ties disposal to the next frame, and controllers still open when the tree goes away are then never closed.
+- **`LiveConsumer` keeps listening while its screen is covered.** Riverpod's own `Consumer` pauses there, and screens here rely on staying current underneath a form.
+- **Controllers are `NotifierProvider.autoDispose` over `LiveNotifier<XState>`**, with `onInit` / `onReady` / `onClose`. `XState` is immutable; the controller's getters and setters wrap it. Assign new lists and maps instead of mutating them, or nothing repaints. `LiveNotifier.state` keeps working after disposal, because a save must finish scheduling its reminders when the user has already left the screen. Every view watches its controller's provider, which is what keeps the controller alive; the prayer screens share one that way.
+- Watch the narrowest thing a widget shows, with `provider.select(...)`.
+- `alarmSoundRevisionProvider` and `prayerRevisionProvider` are counters that say "something changed" for services whose state is not itself a provider.
 
-Per the project's own contribution rules (see README): Obx widgets must read `.obs` values directly, and `ListView.builder`/`GridView.builder` must not be used inside `Obx` (lazy `itemBuilder` breaks GetX's dependency tracking) — use eager `.map().toList()` instead. New code is meant to use relative imports rather than `package:medi_assist/...`, though a fair amount of existing code (e.g. `lib/app/modules/**/controllers/*.dart`) still uses the package-style form — don't be surprised by the mix.
+App-wide services are plain `Provider`s that never auto-dispose. `createServices()` in `lib/core/bindings/initial_binding.dart` creates them eagerly from `app.dart`'s `initState`. `PrayerService` reads its saved state when created, so it must stay after `StorageService`.
+
+`ListView.builder` / `GridView.builder` must not call `ref.watch` inside `itemBuilder`: it runs after the build that owns the subscription. Watch outside and pass the values in, or use eager `.map().toList()`. New code is meant to use relative imports rather than `package:medi_assist/...`, though a fair amount of existing code (e.g. `lib/app/modules/**/controllers/*.dart`) still uses the package-style form — don't be surprised by the mix.
+
+### Navigation, dialogs and snackbars
+
+`AppNavigator` (`lib/core/navigation/app_navigator.dart`) navigates without a context: `toNamed`, `offAllNamed`, `back`, `dialog`, `arguments`, `isDialogOpen`. `AppSnackbar` shows the messages behind `AppUtils.showSuccess` and friends. They reproduce the GetX behaviour the app was built on, including parts that surprise:
+
+- **`back()` closes only the snackbar while one is showing or queued.** Call `back()` first and show the message afterwards.
+- `toNamed` does nothing when that route is already the current page.
+- `arguments` belong to the top-most route, so read them once when a screen opens.
+- `isDialogOpen` covers only dialogs opened through `AppNavigator.dialog`, not Flutter's pickers.
+
+### Material widgets
+
+Import `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` — mixing them gives widgets that cannot see the app's theme. The version is **pinned at 1.0.1**, which is the same code as the SDK's own copy; later versions change how the app looks (see the note in `pubspec.yaml`).
+
+`get` still shows up in `pubspec.lock` because `get_storage` depends on it. App code must not import it.
+
+`test/behavior/` drives the real app from splash to screen with only the Android side faked. `shell_adapter.dart` is the only file there that knows how the app is wired.
 
 ### Storage: two isolated GetStorage boxes
 
@@ -135,15 +158,15 @@ The `alarm` package's ringing stream is subscribed to at the top level in `main.
 
 ### Localization (English / বাংলা)
 
-`lib/core/localization/` holds the whole language system. `AppTranslations` (GetX `Translations`) carries one map per language keyed `en_US` / `bn_BD`; `AppLocales` is the catalogue of supported languages and the only place that switches one. Adding a language means an entry in `AppLocales.supported`, a matching map in `AppTranslations`, and its tag in `resourceConfigurations` in `android/app/build.gradle.kts` — nothing else.
+`lib/core/localization/` holds the whole language system. `AppTranslations` carries one map per language keyed `en_US` / `bn_BD`; `AppLocales` is the catalogue of supported languages and the only place that switches one. Adding a language means an entry in `AppLocales.supported`, a matching map in `AppTranslations`, and its tag in `resourceConfigurations` in `android/app/build.gradle.kts` — nothing else.
 
 - **Every user-facing string goes through `.tr`** (or `.trParams` when it interpolates a value — never string interpolation, because word order differs between the languages). `test/localization_test.dart` enforces that the two maps hold identical key sets, no blank values, and matching `@placeholder` sets; it fails the build rather than letting a missing key ship as a raw `medicine_add` on a button.
 - **A `Text` showing a `.tr` string cannot be `const`** — it would keep whichever language it was first built in. Move the `const` onto the `TextStyle` instead.
-- `AppLocales.change()` persists the choice (settings box, so "Clear All Data" leaves it alone) and calls `Get.updateLocale`, which rebuilds everything — no restart.
-- **GetX registers translations and sets `Get.locale` inside `GetMaterialApp`'s `initState`, and until it does `.tr` silently returns the raw key.** That is later than it sounds, and it bites in three places, all already handled — don't undo them:
-  - `main()` seeds `Get.addTranslations` / `Get.locale` / `Get.fallbackLocale` itself, before `NotificationService.initialize()` creates the notification channels. Without it those channels are named `channel_medicine_name` in Android's settings.
-  - `AppLocales.initial` reads the settings box **directly rather than via `StorageService`** — it is a `GetMaterialApp` constructor argument, and `initialBinding.dependencies()` runs in that same late `initState`, so `StorageService.to` would throw on every cold start.
-  - The window title uses `onGenerateTitle`, not `title`. A `title:` argument is evaluated in `_MediAssistAppState.build()`, which `Get.updateLocale` does not re-run.
+- `AppLocales.change()` persists the choice (settings box, so "Clear All Data" leaves it alone) and calls `Translator.updateLocale`, which rebuilds everything — no restart.
+- **`.tr` silently returns the raw key until `Translator.locale` is set** (`translator.dart`). Three places depend on that order — don't undo them:
+  - `main()` sets `Translator.locale` and `fallbackLocale` before `NotificationService.initialize()` creates the notification channels. Without it those channels are named `channel_medicine_name` in Android's settings.
+  - `AppLocales.initial` reads the settings box **directly rather than via `StorageService`**, because `main()` needs it before `runApp` and the services are only created after.
+  - The window title uses `onGenerateTitle`, not `title`, so it is resolved again on a language switch.
 - Three things live outside the widget tree and do **not** repaint themselves on a language switch, so `SettingsController.changeLanguage` handles them explicitly: the Android notification channels (`NotificationService.refreshChannels()` — Android updates an existing channel's name and description in place), every already-scheduled reminder, and the native alarm mirror. Forgetting these leaves the user's actual reminders in the old language indefinitely.
 - Bangla is not just different words: `TimeUtils` names the part of the day and puts it *before* the clock ("সকাল ৮:০০"), and `localizedDigits` renders displayed numbers in Bengali digits. Anything the **user typed** — measurement values, search terms — and anything parsed back into a number is left in ASCII.
 - Medical-record types and categories stay English in `AppConstants` because those values are **stored**, and a backup taken in Bangla has to import in English. `MedicalLabels` maps the stored string to its display name. The prayer enums work the same way: `PrayerKind`, `Madhab`, `HighLatitudeRule`, `CalculationMethod` and `PrayerLocationSource` each carry a stable `id` that is what gets persisted, with `nameKey` (`prayer_fajr`, `calc_method_karachi`, …) for display. Those keys are built from the id rather than written as literals, so `test/localization_test.dart` walks the enums to prove each one has a translation.
