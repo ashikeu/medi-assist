@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../models/alarm_sound_model.dart';
 import '../constants/app_colors.dart';
 import '../services/alarm_sound_service.dart';
+import '../state/live_consumer.dart';
 import '../utils/app_utils.dart';
+import '../localization/translator.dart';
 
 /// The form row that shows which sound an alarm will play and opens the
 /// picker.
@@ -23,7 +24,7 @@ class AlarmSoundRow extends StatelessWidget {
   });
 
   /// The reminder's stored preference, or `null` for "use the default".
-  final Rx<AlarmSound?> selected;
+  final AlarmSound? selected;
 
   final ValueChanged<AlarmSound?> onChanged;
   final bool isDark;
@@ -35,84 +36,82 @@ class AlarmSoundRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Obx(() {
-      final choice = selected.value;
-      final effective = AlarmSoundService.to.resolve(choice);
+    final choice = selected;
+    final effective = AlarmSoundService.to.resolve(choice);
 
-      return InkWell(
-        onTap: () async {
-          final picked = await showAlarmSoundPicker(
-            context: context,
-            current: choice,
-            accent: accent,
-            allowInherit: allowInherit,
-          );
-          // `null` from the sheet means dismissed, which must not be confused
-          // with the user actively choosing "follow the default" — the sheet
-          // signals that with an explicit sentinel.
-          if (picked != null) onChanged(picked.value);
-        },
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkCard : AppColors.lightCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(Icons.music_note_rounded, color: accent, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'alarm_sound'.tr,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      choice == null && allowInherit
-                          ? 'alarm_sound_using_default'
-                              .trParams({'sound': effective.displayLabel})
-                          : effective.displayLabel,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey.shade500,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: 'alarm_sound_preview'.tr,
-                onPressed: () => AlarmSoundService.to.preview(effective),
-                icon: Icon(Icons.play_circle_outline_rounded, color: accent),
-              ),
-              Icon(Icons.arrow_forward_ios_rounded,
-                  size: 14, color: Colors.grey.shade400),
-            ],
+    return InkWell(
+      onTap: () async {
+        final picked = await showAlarmSoundPicker(
+          context: context,
+          current: choice,
+          accent: accent,
+          allowInherit: allowInherit,
+        );
+        // `null` from the sheet means dismissed, which must not be confused
+        // with the user actively choosing "follow the default" — the sheet
+        // signals that with an explicit sentinel.
+        if (picked != null) onChanged(picked.value);
+      },
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkCard : AppColors.lightCard,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
           ),
         ),
-      );
-    });
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(Icons.music_note_rounded, color: accent, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'alarm_sound'.tr,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    choice == null && allowInherit
+                        ? 'alarm_sound_using_default'
+                            .trParams({'sound': effective.displayLabel})
+                        : effective.displayLabel,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey.shade500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'alarm_sound_preview'.tr,
+              onPressed: () => AlarmSoundService.to.preview(effective),
+              icon: Icon(Icons.play_circle_outline_rounded, color: accent),
+            ),
+            Icon(Icons.arrow_forward_ios_rounded,
+                size: 14, color: Colors.grey.shade400),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -190,10 +189,10 @@ class _AlarmSoundSheetState extends State<_AlarmSoundSheet> {
           _buildHeader(),
           const Divider(height: 1),
           Flexible(
-            child: Obx(() {
+            child: LiveConsumer(builder: (ref) {
               // Depend on the library revision so an import appears the moment
               // it lands, without this sheet being rebuilt from outside.
-              _service.revision.value;
+              ref.watch(alarmSoundRevisionProvider);
               final library = _service.library;
 
               return ListView(
@@ -222,8 +221,6 @@ class _AlarmSoundSheetState extends State<_AlarmSoundSheet> {
                   ),
                   if (library.isNotEmpty) ...[
                     _buildSectionLabel('alarm_sound_your_sounds'.tr),
-                    // Eager `.map().toList()` — a lazy builder inside Obx would
-                    // not register as a dependency.
                     ...library.map((sound) => _buildOption(
                           sound: sound,
                           label: sound.displayLabel,

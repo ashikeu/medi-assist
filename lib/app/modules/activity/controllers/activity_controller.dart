@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/services/reminder_scheduler.dart';
 import 'package:medi_assist/core/services/storage_service.dart';
@@ -8,44 +8,129 @@ import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/core/utils/id_generator.dart';
 import 'package:medi_assist/models/alarm_sound_model.dart';
 import 'package:medi_assist/models/activity_model.dart';
+import 'package:medi_assist/core/state/app_container.dart';
+import 'package:medi_assist/core/state/live_notifier.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
+/// What the Activity screens show.
+@immutable
+class ActivityState {
+  const ActivityState({
+    this.activities = const [],
+    this.isLoading = false,
+    this.searchQuery = '',
+    this.activeActivitiesCount = 0,
+    this.nameInputRx = '',
+    this.selectedTime = const TimeOfDay(hour: 7, minute: 0),
+    this.selectedNotifType = AppConstants.notifTypeNotification,
+    this.selectedAlarmSound,
+    this.isActive = true,
+  });
 
-class ActivityController extends GetxController {
-  static ActivityController get to => Get.find();
-
-  final RxList<Activity> activities = <Activity>[].obs;
-  final RxBool isLoading = false.obs;
-  final RxString searchQuery = ''.obs;
-  // ✅ RxInt — safe inside Obx
-  final RxInt activeActivitiesCount = 0.obs;
-  // ✅ RxString mirror of nameController — used in suggestion chips Obx
-  final RxString nameInputRx = ''.obs;
-
-  final nameController = TextEditingController();
-  final Rx<TimeOfDay> selectedTime = const TimeOfDay(hour: 7, minute: 0).obs;
-  final RxString selectedNotifType = AppConstants.notifTypeNotification.obs;
+  final List<Activity> activities;
+  final bool isLoading;
+  final String searchQuery;
+  final int activeActivitiesCount;
+  final String nameInputRx;
+  final TimeOfDay selectedTime;
+  final String selectedNotifType;
 
   /// The alarm sound for the item being edited. `null` means the reminder
   /// follows the app-wide default, which is what an untouched form leaves it
   /// as.
-  final Rx<AlarmSound?> selectedAlarmSound = Rx<AlarmSound?>(null);
-  final RxBool isActive = true.obs;
+  final AlarmSound? selectedAlarmSound;
+
+  final bool isActive;
+
+  ActivityState copyWith({
+    List<Activity>? activities,
+    bool? isLoading,
+    String? searchQuery,
+    int? activeActivitiesCount,
+    String? nameInputRx,
+    TimeOfDay? selectedTime,
+    String? selectedNotifType,
+    AlarmSound? Function()? selectedAlarmSound,
+    bool? isActive,
+  }) =>
+      ActivityState(
+        activities: activities ?? this.activities,
+        isLoading: isLoading ?? this.isLoading,
+        searchQuery: searchQuery ?? this.searchQuery,
+        activeActivitiesCount:
+            activeActivitiesCount ?? this.activeActivitiesCount,
+        nameInputRx: nameInputRx ?? this.nameInputRx,
+        selectedTime: selectedTime ?? this.selectedTime,
+        selectedNotifType: selectedNotifType ?? this.selectedNotifType,
+        selectedAlarmSound: selectedAlarmSound != null
+            ? selectedAlarmSound()
+            : this.selectedAlarmSound,
+        isActive: isActive ?? this.isActive,
+      );
+}
+
+final activityControllerProvider =
+    NotifierProvider.autoDispose<ActivityController, ActivityState>(
+        ActivityController.new);
+
+class ActivityController extends LiveNotifier<ActivityState> {
+  static ActivityController get to =>
+      appContainer.read(activityControllerProvider.notifier);
+
+  @override
+  ActivityState get initialState => const ActivityState();
+
+  List<Activity> get activities => state.activities;
+  set activities(List<Activity> value) =>
+      state = state.copyWith(activities: value);
+
+  bool get isLoading => state.isLoading;
+  set isLoading(bool value) => state = state.copyWith(isLoading: value);
+
+  String get searchQuery => state.searchQuery;
+  set searchQuery(String value) => state = state.copyWith(searchQuery: value);
+
+  int get activeActivitiesCount => state.activeActivitiesCount;
+  set activeActivitiesCount(int value) =>
+      state = state.copyWith(activeActivitiesCount: value);
+
+  String get nameInputRx => state.nameInputRx;
+  set nameInputRx(String value) => state = state.copyWith(nameInputRx: value);
+
+  TimeOfDay get selectedTime => state.selectedTime;
+  set selectedTime(TimeOfDay value) =>
+      state = state.copyWith(selectedTime: value);
+
+  String get selectedNotifType => state.selectedNotifType;
+  set selectedNotifType(String value) =>
+      state = state.copyWith(selectedNotifType: value);
+
+  AlarmSound? get selectedAlarmSound => state.selectedAlarmSound;
+  set selectedAlarmSound(AlarmSound? value) =>
+      state = state.copyWith(selectedAlarmSound: () => value);
+
+  bool get isActive => state.isActive;
+  set isActive(bool value) => state = state.copyWith(isActive: value);
+
+  final nameController = TextEditingController();
+
   Activity? editingActivity;
 
   List<Activity> get filteredActivities {
-    if (searchQuery.value.isEmpty) return activities;
+    if (searchQuery.isEmpty) return activities;
     return activities
         .where((a) =>
-            a.name.toLowerCase().contains(searchQuery.value.toLowerCase()))
+            a.name.toLowerCase().contains(searchQuery.toLowerCase()))
         .toList();
   }
 
   @override
   void onInit() {
     super.onInit();
-    // ✅ Mirror TextEditingController changes to RxString
+    // Mirror the text field into the state, for the suggestion chips.
     nameController.addListener(() {
-      nameInputRx.value = nameController.text;
+      nameInputRx = nameController.text;
     });
     loadActivities();
   }
@@ -57,44 +142,44 @@ class ActivityController extends GetxController {
   }
 
   void _refreshCounts() {
-    activeActivitiesCount.value =
+    activeActivitiesCount =
         activities.where((a) => a.isActive).length;
   }
 
   void loadActivities() {
-    isLoading.value = true;
+    isLoading = true;
     try {
       final data = StorageService.to.getActivities();
-      activities.assignAll(data);
+      activities = List.of(data);
       _refreshCounts();
     } catch (e) {
       AppUtils.showError('failed_load_activities'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
   Future<void> addActivity() async {
     if (!_validateForm()) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       final activity = Activity(
         id: IdGenerator.generate(),
         name: nameController.text.trim(),
-        time: selectedTime.value,
-        notificationType: selectedNotifType.value,
-        isActive: isActive.value,
-        alarmSound: selectedAlarmSound.value,
+        time: selectedTime,
+        notificationType: selectedNotifType,
+        isActive: isActive,
+        alarmSound: selectedAlarmSound,
       );
       await StorageService.to.addActivity(activity);
-      activities.add(activity);
+      activities = [...activities, activity];
       _refreshCounts();
       final failure = activity.isActive
           ? await ReminderScheduler.scheduleActivity(activity)
           : null;
       final name = activity.name;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       // Saved either way — but a reminder the OS refused has to be said out
       // loud, not reported as a success.
       if (failure != null) {
@@ -113,33 +198,33 @@ class ActivityController extends GetxController {
         message: 'failed_add_activity'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
   Future<void> updateActivity() async {
     if (editingActivity == null || !_validateForm()) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       await ReminderScheduler.cancelActivity(editingActivity!);
       final updated = editingActivity!.copyWith(
         name: nameController.text.trim(),
-        time: selectedTime.value,
-        notificationType: selectedNotifType.value,
-        isActive: isActive.value,
-        alarmSound: selectedAlarmSound.value,
-        clearAlarmSound: selectedAlarmSound.value == null,
+        time: selectedTime,
+        notificationType: selectedNotifType,
+        isActive: isActive,
+        alarmSound: selectedAlarmSound,
+        clearAlarmSound: selectedAlarmSound == null,
       );
       await StorageService.to.updateActivity(updated);
       final idx = activities.indexWhere((a) => a.id == updated.id);
-      if (idx != -1) activities[idx] = updated;
+      if (idx != -1) activities = [...activities]..[idx] = updated;
       _refreshCounts();
       final failure = updated.isActive
           ? await ReminderScheduler.scheduleActivity(updated)
           : null;
       final name = updated.name;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       if (failure != null) {
         showReminderFailure(failure, name: name);
       } else {
@@ -156,7 +241,7 @@ class ActivityController extends GetxController {
         message: 'failed_update_activity'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -170,15 +255,15 @@ class ActivityController extends GetxController {
       icon: Icons.delete_outline_rounded,
     );
     if (!confirmed) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       await ReminderScheduler.cancelActivity(activity);
       await StorageService.to.deleteActivity(activity.id);
-      activities.removeWhere((a) => a.id == activity.id);
+      activities = [...activities]..removeWhere((a) => a.id == activity.id);
       _refreshCounts();
       if (closeEditor) {
         _resetForm();
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': activity.name}),
@@ -187,7 +272,7 @@ class ActivityController extends GetxController {
     } catch (e) {
       AppUtils.showError('failed_delete_activity'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -196,7 +281,7 @@ class ActivityController extends GetxController {
       final updated = activity.copyWith(isActive: !activity.isActive);
       await StorageService.to.updateActivity(updated);
       final idx = activities.indexWhere((a) => a.id == activity.id);
-      if (idx != -1) activities[idx] = updated;
+      if (idx != -1) activities = [...activities]..[idx] = updated;
       _refreshCounts();
       if (updated.isActive) {
         final failure = await ReminderScheduler.scheduleActivity(updated);
@@ -223,15 +308,15 @@ class ActivityController extends GetxController {
   void prepareForEdit(Activity activity) {
     editingActivity = activity;
     nameController.text = activity.name;
-    nameInputRx.value = activity.name;
-    selectedTime.value = activity.time;
-    selectedNotifType.value = activity.notificationType;
-    selectedAlarmSound.value = activity.alarmSound;
-    isActive.value = activity.isActive;
+    nameInputRx = activity.name;
+    selectedTime = activity.time;
+    selectedNotifType = activity.notificationType;
+    selectedAlarmSound = activity.alarmSound;
+    isActive = activity.isActive;
   }
 
-  void setTime(TimeOfDay time) => selectedTime.value = time;
-  void setNotifType(String type) => selectedNotifType.value = type;
+  void setTime(TimeOfDay time) => selectedTime = time;
+  void setNotifType(String type) => selectedNotifType = type;
 
   bool _validateForm() {
     if (nameController.text.trim().isEmpty) {
@@ -255,14 +340,14 @@ class ActivityController extends GetxController {
 
   void _resetForm() {
     nameController.clear();
-    nameInputRx.value = '';
-    selectedTime.value = const TimeOfDay(hour: 7, minute: 0);
-    selectedNotifType.value = AppConstants.notifTypeNotification;
-    selectedAlarmSound.value = null;
-    isActive.value = true;
+    nameInputRx = '';
+    selectedTime = const TimeOfDay(hour: 7, minute: 0);
+    selectedNotifType = AppConstants.notifTypeNotification;
+    selectedAlarmSound = null;
+    isActive = true;
     editingActivity = null;
   }
 
-  void setSearchQuery(String query) => searchQuery.value = query;
-  void clearSearch() => searchQuery.value = '';
+  void setSearchQuery(String query) => searchQuery = query;
+  void clearSearch() => searchQuery = '';
 }

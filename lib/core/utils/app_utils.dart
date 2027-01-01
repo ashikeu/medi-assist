@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import '../constants/app_colors.dart';
+import '../widgets/app_snackbar.dart';
+import '../localization/translator.dart';
+import '../navigation/app_navigator.dart';
 
 class AppUtils {
   AppUtils._();
@@ -8,60 +10,40 @@ class AppUtils {
   // ─── Snackbars ───────────────────────────────────────────────────────────────
 
   static void showSuccess(String message, {String? title}) {
-    Get.snackbar(
-      title ?? 'success'.tr,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
+    AppSnackbar.show(
+      title: title ?? 'success'.tr,
+      message: message,
       backgroundColor: AppColors.secondary,
-      colorText: Colors.white,
-      icon: const Icon(Icons.check_circle_rounded, color: Colors.white),
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
-      duration: const Duration(seconds: 3),
+      icon: Icons.check_circle_rounded,
       animationDuration: const Duration(milliseconds: 400),
     );
   }
 
   static void showError(String message, {String? title}) {
-    Get.snackbar(
-      title ?? 'error'.tr,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
+    AppSnackbar.show(
+      title: title ?? 'error'.tr,
+      message: message,
       backgroundColor: AppColors.danger,
-      colorText: Colors.white,
-      icon: const Icon(Icons.error_rounded, color: Colors.white),
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
-      duration: const Duration(seconds: 3),
+      icon: Icons.error_rounded,
       animationDuration: const Duration(milliseconds: 400),
     );
   }
 
   static void showWarning(String message, {String? title}) {
-    Get.snackbar(
-      title ?? 'warning'.tr,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
+    AppSnackbar.show(
+      title: title ?? 'warning'.tr,
+      message: message,
       backgroundColor: AppColors.warning,
-      colorText: Colors.white,
-      icon: const Icon(Icons.warning_rounded, color: Colors.white),
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
-      duration: const Duration(seconds: 3),
+      icon: Icons.warning_rounded,
     );
   }
 
   static void showInfo(String message, {String? title}) {
-    Get.snackbar(
-      title ?? 'info'.tr,
-      message,
-      snackPosition: SnackPosition.BOTTOM,
+    AppSnackbar.show(
+      title: title ?? 'info'.tr,
+      message: message,
       backgroundColor: AppColors.primary,
-      colorText: Colors.white,
-      icon: const Icon(Icons.info_rounded, color: Colors.white),
-      margin: const EdgeInsets.all(16),
-      borderRadius: 12,
-      duration: const Duration(seconds: 3),
+      icon: Icons.info_rounded,
     );
   }
 
@@ -71,7 +53,7 @@ class AppUtils {
   /// [showConfirmDialog].
   ///
   /// Deliberately fire-and-forget (`void`, not `Future`): callers show it right
-  /// after `Get.back()`, and awaiting it inside a `try` would hold the save
+  /// after `AppNavigator.back()`, and awaiting it inside a `try` would hold the save
   /// method's `finally` — and so `isLoading` — until the user taps OK, leaving a
   /// spinner running behind the dialog. It is also queued to the next frame so
   /// the dialog route is never pushed in the same frame the form is popped.
@@ -90,7 +72,7 @@ class AppUtils {
         success ? Icons.check_circle_rounded : Icons.error_outline_rounded;
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Get.dialog(
+      AppNavigator.dialog(
         AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           contentPadding: const EdgeInsets.all(24),
@@ -131,7 +113,7 @@ class AppUtils {
                   width: double.infinity,
                   child: ElevatedButton(
                     onPressed: () {
-                      Get.back();
+                      AppNavigator.back();
                       onAction?.call();
                     },
                     style: ElevatedButton.styleFrom(backgroundColor: color),
@@ -142,7 +124,7 @@ class AppUtils {
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(
-                    onPressed: () => Get.back(),
+                    onPressed: () => AppNavigator.back(),
                     child: Text('ok'.tr),
                   ),
                 ),
@@ -150,7 +132,7 @@ class AppUtils {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
-                    onPressed: () => Get.back(),
+                    onPressed: () => AppNavigator.back(),
                     style: ElevatedButton.styleFrom(backgroundColor: color),
                     child: Text('ok'.tr),
                   ),
@@ -170,7 +152,7 @@ class AppUtils {
     Color confirmColor = AppColors.danger,
     IconData icon = Icons.delete_outline_rounded,
   }) async {
-    final result = await Get.dialog<bool>(
+    final result = await AppNavigator.dialog<bool>(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         contentPadding: const EdgeInsets.all(24),
@@ -210,14 +192,14 @@ class AppUtils {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Get.back(result: false),
+                    onPressed: () => AppNavigator.back(result: false),
                     child: Text(cancelText ?? 'cancel'.tr),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => Get.back(result: true),
+                    onPressed: () => AppNavigator.back(result: true),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: confirmColor,
                     ),

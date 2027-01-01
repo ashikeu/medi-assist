@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
@@ -8,14 +7,18 @@ import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/models/medicine_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/medicine_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/themes/app_theme.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
-class MedicineListView extends StatelessWidget {
+class MedicineListView extends LiveConsumerWidget {
   const MedicineListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MedicineController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(medicineControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -28,8 +31,10 @@ class MedicineListView extends StatelessWidget {
           _buildSearchBar(controller, isDark),
           // ── List ──
           Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(medicineControllerProvider.select(
+                  (s) => (s.isLoading, s.medicines, s.searchQuery)));
+              if (controller.isLoading) {
                 return const Center(
                   child: CircularProgressIndicator(
                     color: AppColors.medicineColor,
@@ -56,7 +61,7 @@ class MedicineListView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -90,11 +95,13 @@ class MedicineListView extends StatelessWidget {
               letterSpacing: -0.3,
             ),
           ),
-          Obx(
-            () => Text(
+          LiveConsumer(builder: (ref) {
+            ref.watch(medicineControllerProvider.select(
+                (s) => s.activeMedicinesCount));
+            return Text(
               'dashboard_active_reminders'.trParams({
-                'count': controller.activeMedicinesCount.value.localizedDigits,
-                'noun': controller.activeMedicinesCount.value == 1
+                'count': controller.activeMedicinesCount.localizedDigits,
+                'noun': controller.activeMedicinesCount == 1
                     ? 'reminder_singular'.tr
                     : 'reminder_plural'.tr,
               }),
@@ -103,8 +110,8 @@ class MedicineListView extends StatelessWidget {
                 color: AppColors.medicineColor,
                 fontWeight: FontWeight.w500,
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       actions: [
@@ -140,17 +147,19 @@ class MedicineListView extends StatelessWidget {
             color: AppColors.medicineColor,
             size: 20,
           ),
-          suffixIcon: Obx(
-            () => controller.searchQuery.value.isNotEmpty
+          suffixIcon: LiveConsumer(builder: (ref) {
+            ref.watch(medicineControllerProvider.select(
+                (s) => s.searchQuery));
+            return controller.searchQuery.isNotEmpty
                 ? GestureDetector(
                     onTap: () {
                       controller.clearSearch();
-                      FocusScope.of(Get.context!).unfocus();
+                      FocusScope.of(AppNavigator.context!).unfocus();
                     },
                     child: const Icon(Icons.close_rounded, size: 18),
                   )
-                : const SizedBox.shrink(),
-          ),
+                : const SizedBox.shrink();
+          }),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           border: OutlineInputBorder(
@@ -222,7 +231,7 @@ class MedicineListView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'medicine_not_found'.tr
                   : 'medicine_empty_title'.tr,
               style: const TextStyle(
@@ -233,7 +242,7 @@ class MedicineListView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'try_different_search'.tr
                   : 'medicine_empty_detail'.tr,
               style: TextStyle(
@@ -254,7 +263,7 @@ class MedicineListView extends StatelessWidget {
     return FloatingActionButton.extended(
       onPressed: () {
         controller.prepareForAdd();
-        Get.toNamed(Routes.addEditMedicine);
+        AppNavigator.toNamed(Routes.addEditMedicine);
       },
       backgroundColor: AppColors.medicineColor,
       foregroundColor: Colors.white,
@@ -346,9 +355,10 @@ class _MedicineListItemState extends State<_MedicineListItem>
               children: [
                 // Edit action
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(medicine);
-                    Get.toNamed(Routes.addEditMedicine);
+                    AppNavigator.toNamed(Routes.addEditMedicine);
                   },
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -361,6 +371,7 @@ class _MedicineListItemState extends State<_MedicineListItem>
                 ),
                 // Delete action
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.deleteMedicine(medicine);
                   },

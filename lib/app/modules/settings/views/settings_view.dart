@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import '../../../../core/localization/app_locales.dart';
@@ -8,13 +7,16 @@ import '../../../../core/services/boot_health.dart';
 import '../../../../core/widgets/alarm_sound_picker.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/settings_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
-class SettingsView extends StatelessWidget {
+class SettingsView extends LiveConsumerWidget {
   const SettingsView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<SettingsController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(settingsControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -56,12 +58,16 @@ class SettingsView extends StatelessWidget {
           _buildRemindersCard(controller, isDark),
           const SizedBox(height: 12),
           // The default every reminder inherits unless it names its own sound.
-          AlarmSoundRow(
-            selected: controller.defaultAlarmSound,
-            onChanged: controller.setDefaultAlarmSound,
-            isDark: isDark,
-            allowInherit: false,
-          ),
+          LiveConsumer(builder: (ref) {
+            ref.watch(settingsControllerProvider.select(
+                (s) => s.defaultAlarmSound));
+            return AlarmSoundRow(
+              selected: controller.defaultAlarmSound,
+              onChanged: controller.setDefaultAlarmSound,
+              isDark: isDark,
+              allowInherit: false,
+            );
+          }),
           const SizedBox(height: 12),
           _AlarmVolumeRow(controller: controller, isDark: isDark),
           const SizedBox(height: 24),
@@ -106,7 +112,7 @@ class SettingsView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -247,8 +253,10 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(() {
-          final selectedTag = controller.languageTag.value;
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.languageTag));
+          final selectedTag = controller.languageTag;
           final languages = AppLocales.supported;
           return Column(
             children: languages
@@ -280,8 +288,10 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(() {
-          final selected = controller.temperatureUnit.value;
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.temperatureUnit));
+          final selected = controller.temperatureUnit;
           return Column(
             children: options
                 .map(
@@ -312,8 +322,10 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(() {
-          final selected = controller.weightUnit.value;
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.weightUnit));
+          final selected = controller.weightUnit;
           return Column(
             children: options
                 .map(
@@ -340,7 +352,9 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(() {
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.permissionStatus));
           final status = controller.permissionStatus;
 
           return Column(
@@ -416,23 +430,27 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(() => _SettingsTile(
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.followSilentMode));
+          return _SettingsTile(
               isDark: isDark,
               icon: Icons.volume_off_rounded,
               iconColor: AppColors.warning,
               title: 'settings_follow_silent'.tr,
-              subtitle: controller.followSilentMode.value
+              subtitle: controller.followSilentMode
                   ? 'settings_follow_silent_on'.tr
                   : 'settings_follow_silent_off'.tr,
               onTap: () => controller
-                  .setFollowSilentMode(!controller.followSilentMode.value),
+                  .setFollowSilentMode(!controller.followSilentMode),
               trailing: Switch(
-                value: controller.followSilentMode.value,
+                value: controller.followSilentMode,
                 activeThumbColor: AppColors.primary,
                 onChanged: controller.setFollowSilentMode,
               ),
               showDivider: true,
-            )),
+            );
+        }),
         _SettingsTile(
           isDark: isDark,
           icon: Icons.restart_alt_rounded,
@@ -461,24 +479,26 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(
-          () => _SettingsTile(
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.prayerLocationLabel));
+          return _SettingsTile(
             isDark: isDark,
             icon: Icons.place_outlined,
             iconColor: AppColors.prayerColor,
             title: 'prayer_location_title'.tr,
-            subtitle: controller.prayerLocationLabel.value,
-            onTap: () => Get.toNamed(Routes.prayerLocation),
+            subtitle: controller.prayerLocationLabel,
+            onTap: () => AppNavigator.toNamed(Routes.prayerLocation),
             showDivider: true,
-          ),
-        ),
+          );
+        }),
         _SettingsTile(
           isDark: isDark,
           icon: Icons.tune_rounded,
           iconColor: AppColors.prayerColor,
           title: 'prayer_settings_title'.tr,
           subtitle: 'prayer_settings_subtitle'.tr,
-          onTap: () => Get.toNamed(Routes.prayerSettings),
+          onTap: () => AppNavigator.toNamed(Routes.prayerSettings),
           showDivider: true,
         ),
         _SettingsTile(
@@ -487,7 +507,7 @@ class SettingsView extends StatelessWidget {
           iconColor: AppColors.prayerColor,
           title: 'prayer_reminders_title'.tr,
           subtitle: 'prayer_reminders_subtitle'.tr,
-          onTap: () => Get.toNamed(Routes.prayerReminders),
+          onTap: () => AppNavigator.toNamed(Routes.prayerReminders),
           showDivider: false,
         ),
       ],
@@ -499,14 +519,16 @@ class SettingsView extends StatelessWidget {
     return _SettingsCard(
       isDark: isDark,
       children: [
-        Obx(() {
+        LiveConsumer(builder: (ref) {
+          ref.watch(settingsControllerProvider.select(
+              (s) => s.pendingNotifCount));
           return _SettingsTile(
             isDark: isDark,
             icon: Icons.pending_outlined,
             iconColor: AppColors.primary,
             title: 'settings_pending_notifications'.tr,
             subtitle: 'settings_pending_count'.trParams({
-              'count': controller.pendingNotifCount.value.localizedDigits,
+              'count': controller.pendingNotifCount.localizedDigits,
             }),
             trailing: Container(
               padding: const EdgeInsets.symmetric(
@@ -518,7 +540,7 @@ class SettingsView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                controller.pendingNotifCount.value.toString(),
+                controller.pendingNotifCount.toString(),
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -885,8 +907,10 @@ class _AlarmVolumeRow extends StatelessWidget {
           color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
         ),
       ),
-      child: Obx(() {
-        final volume = controller.alarmVolume.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(settingsControllerProvider.select(
+            (s) => s.alarmVolume));
+        final volume = controller.alarmVolume;
         final percent = (volume * 100).round();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -958,7 +982,7 @@ class _AlarmVolumeRow extends StatelessWidget {
               activeColor: accent,
               label: 'alarm_volume_percent'
                   .trParams({'percent': percent.localizedDigits}),
-              onChanged: (v) => controller.alarmVolume.value = v,
+              onChanged: (v) => controller.alarmVolume = v,
               onChangeEnd: controller.setAlarmVolume,
             ),
           ],

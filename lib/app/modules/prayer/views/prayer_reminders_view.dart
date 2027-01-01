@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -10,20 +9,23 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../models/prayer_reminder_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/prayer_controller.dart';
+import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
 /// Per-prayer reminder configuration.
 ///
 /// Opened either for every prayer at once, or — when a schedule row is tapped
 /// and passes its id as the route argument — scrolled to that one prayer.
-class PrayerRemindersView extends StatelessWidget {
+class PrayerRemindersView extends LiveConsumerWidget {
   const PrayerRemindersView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final focusedPrayerId =
-        Get.arguments is String ? Get.arguments as String : null;
+        AppNavigator.arguments is String ? AppNavigator.arguments as String : null;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -36,12 +38,9 @@ class PrayerRemindersView extends StatelessWidget {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
       ),
-      body: Obx(() {
-        // Touch both lists so the screen repaints on any reminder or custom
-        // entry change.
-        controller.reminders.length;
-        controller.customEvents.length;
-
+      body: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (s.reminders, s.customEvents, s.selectedDate)));
         final targets = controller.reminderTargets
             .where((entry) =>
                 focusedPrayerId == null || entry.id == focusedPrayerId)
@@ -59,8 +58,6 @@ class PrayerRemindersView extends StatelessWidget {
               _buildIntro(isDark),
               const SizedBox(height: 16),
             ],
-            // Eager `.map().toList()` — a lazy builder inside Obx would not be
-            // registered as a dependency.
             ...targets.map(
               (entry) => _PrayerReminderGroup(
                 controller: controller,
@@ -112,7 +109,7 @@ class PrayerRemindersView extends StatelessWidget {
     return OutlinedButton.icon(
       onPressed: () {
         controller.prepareCustomForAdd();
-        Get.toNamed(Routes.addEditCustomPrayer);
+        AppNavigator.toNamed(Routes.addEditCustomPrayer);
       },
       icon: const Icon(Icons.add_rounded, size: 18),
       label: Text('prayer_custom_add'.tr),
@@ -178,7 +175,7 @@ class _PrayerReminderGroup extends StatelessWidget {
                     child: TextButton.icon(
                       onPressed: () {
                         controller.prepareReminderForAdd(prayerId);
-                        Get.toNamed(Routes.addEditPrayerReminder);
+                        AppNavigator.toNamed(Routes.addEditPrayerReminder);
                       },
                       icon: const Icon(Icons.add_rounded, size: 17),
                       label: Text('prayer_reminder_add'.tr),
@@ -272,7 +269,7 @@ class _PrayerReminderGroup extends StatelessWidget {
               switch (value) {
                 case 'edit':
                   controller.prepareCustomForEdit(event);
-                  Get.toNamed(Routes.addEditCustomPrayer);
+                  AppNavigator.toNamed(Routes.addEditCustomPrayer);
                 case 'toggle':
                   controller.toggleCustomEvent(event);
                 case 'delete':
@@ -319,7 +316,7 @@ class _PrayerReminderGroup extends StatelessWidget {
     return InkWell(
       onTap: () {
         controller.prepareReminderForEdit(reminder);
-        Get.toNamed(Routes.addEditPrayerReminder);
+        AppNavigator.toNamed(Routes.addEditPrayerReminder);
       },
       borderRadius: BorderRadius.circular(10),
       child: Padding(

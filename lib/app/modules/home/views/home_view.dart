@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/home_header.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/module_card.dart';
 import 'package:medi_assist/app/modules/home/views/widgets/permission_banner.dart';
@@ -9,13 +8,15 @@ import 'package:medi_assist/app/modules/home/views/widgets/today_summary_card.da
 import 'package:medi_assist/core/constants/app_colors.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/home_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
 
-class HomeView extends StatelessWidget {
+class HomeView extends LiveConsumerWidget {
   const HomeView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<HomeController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(homeControllerProvider.notifier);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -41,8 +42,10 @@ class HomeView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // ── Blocked-after-restart warning ──
-                    Obx(() {
-                      if (!controller.showBootWarning.value) {
+                    LiveConsumer(builder: (ref) {
+                      ref.watch(homeControllerProvider.select(
+                          (s) => s.showBootWarning));
+                      if (!controller.showBootWarning) {
                         return const SizedBox.shrink();
                       }
                       return Padding(
@@ -55,8 +58,10 @@ class HomeView extends StatelessWidget {
                     }),
 
                     // ── Permission Banner ──
-                    Obx(() {
-                      if (!controller.showPermissionBanner.value) {
+                    LiveConsumer(builder: (ref) {
+                      ref.watch(homeControllerProvider.select(
+                          (s) => s.showPermissionBanner));
+                      if (!controller.showPermissionBanner) {
                         return const SizedBox.shrink();
                       }
                       return Padding(
@@ -88,15 +93,19 @@ class HomeView extends StatelessWidget {
                       subtitle: 'dashboard_lifestyle_subtitle'.tr,
                     ),
                     const SizedBox(height: 16),
-                    Obx(() => _buildModuleGrid(
+                    LiveConsumer(builder: (ref) {
+                      ref.watch(homeControllerProvider.select(
+                          (s) => s.prayerModuleEnabled));
+                      return _buildModuleGrid(
                           context,
                           _lifestyleModules(
-                            showPrayer: controller.prayerModuleEnabled.value,
+                            showPrayer: controller.prayerModuleEnabled,
                           ),
                           // Continue the staggered entrance after the four
                           // health cards rather than restarting it.
                           firstIndex: 4,
-                        )),
+                        );
+                    }),
 
                     const SizedBox(height: 24),
 
@@ -194,9 +203,6 @@ class HomeView extends StatelessWidget {
         (MediaQuery.sizeOf(context).width - 32 - 12) / 2; // padding + spacing
     final cellHeight = (cellWidth / 0.88) + (textScale - 1.0) * 56;
 
-    // Eager children, not `GridView.builder`: this grid now sits inside an
-    // Obx, and a lazy itemBuilder runs after Obx has stopped recording
-    // dependencies — the prayer card would never appear or disappear.
     return GridView(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

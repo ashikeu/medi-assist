@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../controllers/prayer_controller.dart';
+import '../../../../../core/state/live_consumer.dart';
+import '../../../../../core/localization/translator.dart';
 
 /// The gradient hero card: which prayer is next, when it is, and how long
 /// there is left.
@@ -26,8 +27,10 @@ class NextPrayerCard extends StatelessWidget {
           ),
         ],
       ),
-      child: Obx(() {
-        final name = controller.nextPrayerName.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (s.nextPrayerName, s.nextPrayerTime, s.countdown)));
+        final name = controller.nextPrayerName;
         final hasNext = name.isNotEmpty;
 
         return Column(
@@ -61,7 +64,7 @@ class NextPrayerCard extends StatelessWidget {
             if (hasNext) ...[
               const SizedBox(height: 4),
               Text(
-                controller.nextPrayerTime.value,
+                controller.nextPrayerTime,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 17,
@@ -83,7 +86,7 @@ class NextPrayerCard extends StatelessWidget {
                         color: Colors.white, size: 15),
                     const SizedBox(width: 8),
                     Text(
-                      controller.countdown.value,
+                      controller.countdown,
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,

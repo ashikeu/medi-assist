@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/core/localization/localized_digits.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
@@ -7,13 +6,16 @@ import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/medical_records_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
-class MedicalRecordsView extends StatelessWidget {
+class MedicalRecordsView extends LiveConsumerWidget {
   const MedicalRecordsView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MedicalRecordsController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(medicalRecordsControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -53,13 +55,17 @@ class MedicalRecordsView extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Obx(() => Text(
+                    LiveConsumer(builder: (ref) {
+                      ref.watch(medicalRecordsControllerProvider.select(
+                          (s) => s.allRecords));
+                      return Text(
                           'medical_entry_count'.trParams({'count': controller.allRecords.length.localizedDigits}),
                           style: TextStyle(
                             fontSize: 12,
                             color: Colors.grey.shade500,
                           ),
-                        )),
+                        );
+                    }),
                   ],
                 ),
               ),
@@ -110,7 +116,7 @@ class MedicalRecordsView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -172,7 +178,9 @@ class MedicalRecordsView extends StatelessWidget {
   // ─── Summary Header ───────────────────────────────────────────────────────────
   Widget _buildSummaryHeader(
       MedicalRecordsController controller, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicalRecordsControllerProvider.select(
+          (s) => s.allRecords));
       final total = controller.allRecords.length;
       final countByType = controller.recordCountByType;
       final mostTracked = countByType.entries
@@ -305,7 +313,9 @@ class MedicalRecordsView extends StatelessWidget {
   // ─── Recent Entries ───────────────────────────────────────────────────────────
   Widget _buildRecentEntries(
       MedicalRecordsController controller, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicalRecordsControllerProvider.select(
+          (s) => s.allRecords));
       final top5 = controller.recentRecords.take(5).toList();
 
       if (top5.isEmpty) return const SizedBox.shrink();
@@ -491,7 +501,9 @@ class _RecordTypeCardState extends State<_RecordTypeCard>
       opacity: _fadeAnim,
       child: SlideTransition(
         position: _slideAnim,
-        child: Obx(() {
+        child: LiveConsumer(builder: (ref) {
+          ref.watch(medicalRecordsControllerProvider.select(
+              (s) => s.allRecords));
           final count = widget.controller.recordCountByType[type] ?? 0;
           final latest = widget.controller.latestRecordOfType(type);
 
@@ -500,7 +512,7 @@ class _RecordTypeCardState extends State<_RecordTypeCard>
             onTapUp: (_) {
               setState(() => _isPressed = false);
               widget.controller.loadRecordsByType(type);
-              Get.toNamed(
+              AppNavigator.toNamed(
                 Routes.medicalRecordDetail,
                 arguments: {'type': type},
               );

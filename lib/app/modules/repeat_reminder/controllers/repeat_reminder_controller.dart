@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -10,41 +10,158 @@ import '../../../../core/widgets/reminder_failure_notice.dart';
 import '../../../../core/utils/id_generator.dart';
 import '../../../../models/alarm_sound_model.dart';
 import '../../../../models/repeat_reminder_model.dart';
+import '../../../../core/state/app_container.dart';
+import '../../../../core/state/live_notifier.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
-class RepeatReminderController extends GetxController {
-  static RepeatReminderController get to => Get.find();
+/// What the RepeatReminder screens show.
+@immutable
+class RepeatReminderState {
+  const RepeatReminderState({
+    this.reminders = const [],
+    this.isLoading = false,
+    this.activeCount = 0,
+    this.titleInputRx = '',
+    this.intervalMinutes = RepeatReminderController._defaultInterval,
+    this.startTime = RepeatReminderController._defaultStart,
+    this.endTime = RepeatReminderController._defaultEnd,
+    this.allDay = false,
+    this.selectedNotifType = AppConstants.notifTypeAlarm,
+    this.selectedAlarmSound,
+    this.vibrate = true,
+    this.loopAudio = false,
+    this.isActive = true,
+    this.selectedDays = RepeatReminder.allWeekdays,
+  });
+
+  // ─── List state ────────────────────────────────────────────────────────────
+  final List<RepeatReminder> reminders;
+
+  final bool isLoading;
+  final int activeCount;
+
+  /// Mirror of [titleController] so the suggestion chips can react to it.
+  final String titleInputRx;
+
+  final int intervalMinutes;
+  final TimeOfDay startTime;
+  final TimeOfDay endTime;
+  final bool allDay;
+  final String selectedNotifType;
+
+  /// `null` means "follow the app-wide default sound".
+  final AlarmSound? selectedAlarmSound;
+
+  final bool vibrate;
+  final bool loopAudio;
+  final bool isActive;
+
+  /// Selected days as [DateTime.weekday] values. May be empty while editing;
+  /// saving then fails validation rather than silently meaning "every day".
+  final Set<int> selectedDays;
+
+  RepeatReminderState copyWith({
+    List<RepeatReminder>? reminders,
+    bool? isLoading,
+    int? activeCount,
+    String? titleInputRx,
+    int? intervalMinutes,
+    TimeOfDay? startTime,
+    TimeOfDay? endTime,
+    bool? allDay,
+    String? selectedNotifType,
+    AlarmSound? Function()? selectedAlarmSound,
+    bool? vibrate,
+    bool? loopAudio,
+    bool? isActive,
+    Set<int>? selectedDays,
+  }) =>
+      RepeatReminderState(
+        reminders: reminders ?? this.reminders,
+        isLoading: isLoading ?? this.isLoading,
+        activeCount: activeCount ?? this.activeCount,
+        titleInputRx: titleInputRx ?? this.titleInputRx,
+        intervalMinutes: intervalMinutes ?? this.intervalMinutes,
+        startTime: startTime ?? this.startTime,
+        endTime: endTime ?? this.endTime,
+        allDay: allDay ?? this.allDay,
+        selectedNotifType: selectedNotifType ?? this.selectedNotifType,
+        selectedAlarmSound: selectedAlarmSound != null
+            ? selectedAlarmSound()
+            : this.selectedAlarmSound,
+        vibrate: vibrate ?? this.vibrate,
+        loopAudio: loopAudio ?? this.loopAudio,
+        isActive: isActive ?? this.isActive,
+        selectedDays: selectedDays ?? this.selectedDays,
+      );
+}
+
+final repeatReminderControllerProvider =
+    NotifierProvider.autoDispose<RepeatReminderController, RepeatReminderState>(
+        RepeatReminderController.new);
+
+class RepeatReminderController extends LiveNotifier<RepeatReminderState> {
+  static RepeatReminderController get to =>
+      appContainer.read(repeatReminderControllerProvider.notifier);
+
+  @override
+  RepeatReminderState get initialState => const RepeatReminderState();
+
+  List<RepeatReminder> get reminders => state.reminders;
+  set reminders(List<RepeatReminder> value) =>
+      state = state.copyWith(reminders: value);
+
+  bool get isLoading => state.isLoading;
+  set isLoading(bool value) => state = state.copyWith(isLoading: value);
+
+  int get activeCount => state.activeCount;
+  set activeCount(int value) => state = state.copyWith(activeCount: value);
+
+  String get titleInputRx => state.titleInputRx;
+  set titleInputRx(String value) => state = state.copyWith(titleInputRx: value);
+
+  int get intervalMinutes => state.intervalMinutes;
+  set intervalMinutes(int value) =>
+      state = state.copyWith(intervalMinutes: value);
+
+  TimeOfDay get startTime => state.startTime;
+  set startTime(TimeOfDay value) => state = state.copyWith(startTime: value);
+
+  TimeOfDay get endTime => state.endTime;
+  set endTime(TimeOfDay value) => state = state.copyWith(endTime: value);
+
+  bool get allDay => state.allDay;
+  set allDay(bool value) => state = state.copyWith(allDay: value);
+
+  String get selectedNotifType => state.selectedNotifType;
+  set selectedNotifType(String value) =>
+      state = state.copyWith(selectedNotifType: value);
+
+  AlarmSound? get selectedAlarmSound => state.selectedAlarmSound;
+  set selectedAlarmSound(AlarmSound? value) =>
+      state = state.copyWith(selectedAlarmSound: () => value);
+
+  bool get vibrate => state.vibrate;
+  set vibrate(bool value) => state = state.copyWith(vibrate: value);
+
+  bool get loopAudio => state.loopAudio;
+  set loopAudio(bool value) => state = state.copyWith(loopAudio: value);
+
+  bool get isActive => state.isActive;
+  set isActive(bool value) => state = state.copyWith(isActive: value);
+
+  Set<int> get selectedDays => state.selectedDays;
+  set selectedDays(Set<int> value) =>
+      state = state.copyWith(selectedDays: value);
 
   static const TimeOfDay _defaultStart = TimeOfDay(hour: 8, minute: 0);
   static const TimeOfDay _defaultEnd = TimeOfDay(hour: 22, minute: 0);
   static const int _defaultInterval = 60;
 
-  // ─── List state ────────────────────────────────────────────────────────────
-  final RxList<RepeatReminder> reminders = <RepeatReminder>[].obs;
-  final RxBool isLoading = false.obs;
-  final RxInt activeCount = 0.obs;
-
   // ─── Form state ────────────────────────────────────────────────────────────
   final titleController = TextEditingController();
   final noteController = TextEditingController();
-
-  /// Mirror of [titleController] so the suggestion chips can react inside Obx.
-  final RxString titleInputRx = ''.obs;
-
-  final RxInt intervalMinutes = _defaultInterval.obs;
-  final Rx<TimeOfDay> startTime = _defaultStart.obs;
-  final Rx<TimeOfDay> endTime = _defaultEnd.obs;
-  final RxBool allDay = false.obs;
-  final RxString selectedNotifType = AppConstants.notifTypeAlarm.obs;
-
-  /// `null` means "follow the app-wide default sound".
-  final Rx<AlarmSound?> selectedAlarmSound = Rx<AlarmSound?>(null);
-  final RxBool vibrate = true.obs;
-  final RxBool loopAudio = false.obs;
-  final RxBool isActive = true.obs;
-
-  /// Selected days as [DateTime.weekday] values. May be empty while editing;
-  /// saving then fails validation rather than silently meaning "every day".
-  final RxSet<int> selectedDays = <int>{...RepeatReminder.allWeekdays}.obs;
 
   RepeatReminder? editingReminder;
 
@@ -52,7 +169,7 @@ class RepeatReminderController extends GetxController {
   void onInit() {
     super.onInit();
     titleController.addListener(() {
-      titleInputRx.value = titleController.text;
+      titleInputRx = titleController.text;
     });
     loadReminders();
   }
@@ -66,37 +183,37 @@ class RepeatReminderController extends GetxController {
 
   // ─── Loading ───────────────────────────────────────────────────────────────
   void loadReminders() {
-    isLoading.value = true;
+    isLoading = true;
     try {
-      reminders.assignAll(StorageService.to.getRepeatReminders());
+      reminders = List.of(StorageService.to.getRepeatReminders());
       _refreshCounts();
     } catch (e) {
       AppUtils.showError('failed_load_repeat'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
   void _refreshCounts() {
-    activeCount.value = reminders.where((r) => r.isActive).length;
+    activeCount = reminders.where((r) => r.isActive).length;
   }
 
-  /// The form as a reminder, for the live schedule preview. Reads every Rx
-  /// the preview depends on, so an Obx around it tracks them all.
+  /// The form as a reminder, for the live schedule preview. Anything
+  /// showing it has to watch every field it reads.
   RepeatReminder get draft => RepeatReminder(
         id: editingReminder?.id ?? '',
-        title: titleInputRx.value.trim(),
-        intervalMinutes: intervalMinutes.value,
-        startTime: startTime.value,
-        endTime: allDay.value ? startTime.value : endTime.value,
-        notificationType: selectedNotifType.value,
+        title: titleInputRx.trim(),
+        intervalMinutes: intervalMinutes,
+        startTime: startTime,
+        endTime: allDay ? startTime : endTime,
+        notificationType: selectedNotifType,
         days: selectedDays.toSet(),
       );
 
   // ─── CRUD ──────────────────────────────────────────────────────────────────
   Future<void> addReminder() async {
     if (!_validateForm()) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       final reminder = _buildFromForm(
         RepeatReminder(
@@ -109,12 +226,12 @@ class RepeatReminderController extends GetxController {
         ),
       );
       await StorageService.to.addRepeatReminder(reminder);
-      reminders.add(reminder);
+      reminders = [...reminders, reminder];
       _refreshCounts();
       final failure = await ReminderScheduler.scheduleRepeatReminders();
       final name = reminder.title;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       // Saved either way — but a reminder the OS refused has to be said out
       // loud, not reported as a success.
       if (failure != null) {
@@ -133,24 +250,24 @@ class RepeatReminderController extends GetxController {
         message: 'failed_add_repeat'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
   Future<void> updateReminder() async {
     final editing = editingReminder;
     if (editing == null || !_validateForm()) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       final updated = _buildFromForm(editing);
       await StorageService.to.updateRepeatReminder(updated);
       final idx = reminders.indexWhere((r) => r.id == updated.id);
-      if (idx != -1) reminders[idx] = updated;
+      if (idx != -1) reminders = [...reminders]..[idx] = updated;
       _refreshCounts();
       final failure = await ReminderScheduler.scheduleRepeatReminders();
       final name = updated.title;
       _resetForm();
-      Get.back();
+      AppNavigator.back();
       if (failure != null) {
         showReminderFailure(failure, name: name);
       } else {
@@ -167,7 +284,7 @@ class RepeatReminderController extends GetxController {
         message: 'failed_update_repeat'.tr,
       );
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -181,17 +298,17 @@ class RepeatReminderController extends GetxController {
       icon: Icons.delete_outline_rounded,
     );
     if (!confirmed) return;
-    isLoading.value = true;
+    isLoading = true;
     try {
       await StorageService.to.deleteRepeatReminder(reminder.id);
-      reminders.removeWhere((r) => r.id == reminder.id);
+      reminders = [...reminders]..removeWhere((r) => r.id == reminder.id);
       _refreshCounts();
       // Slot-indexed: rescheduling cancels every slot the last run used,
       // including the one this reminder occupied.
       await ReminderScheduler.scheduleRepeatReminders();
       if (closeEditor) {
         _resetForm();
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': reminder.title}),
@@ -200,7 +317,7 @@ class RepeatReminderController extends GetxController {
     } catch (e) {
       AppUtils.showError('failed_delete_repeat'.tr);
     } finally {
-      isLoading.value = false;
+      isLoading = false;
     }
   }
 
@@ -213,7 +330,7 @@ class RepeatReminderController extends GetxController {
       final updated = reminder.copyWith(isActive: !reminder.isActive);
       await StorageService.to.updateRepeatReminder(updated);
       final idx = reminders.indexWhere((r) => r.id == reminder.id);
-      if (idx != -1) reminders[idx] = updated;
+      if (idx != -1) reminders = [...reminders]..[idx] = updated;
       _refreshCounts();
       final failure = await ReminderScheduler.scheduleRepeatReminders();
       if (failure != null && updated.isActive) {
@@ -240,40 +357,42 @@ class RepeatReminderController extends GetxController {
   void prepareForEdit(RepeatReminder reminder) {
     editingReminder = reminder;
     titleController.text = reminder.title;
-    titleInputRx.value = reminder.title;
+    titleInputRx = reminder.title;
     noteController.text = reminder.note ?? '';
-    intervalMinutes.value = reminder.intervalMinutes;
-    startTime.value = reminder.startTime;
-    endTime.value = reminder.isAllDay ? _defaultEnd : reminder.endTime;
-    allDay.value = reminder.isAllDay;
-    selectedNotifType.value = reminder.notificationType;
-    selectedAlarmSound.value = reminder.alarmSound;
-    vibrate.value = reminder.vibrate;
-    loopAudio.value = reminder.loopAudio;
-    isActive.value = reminder.isActive;
-    selectedDays.assignAll(reminder.days);
+    intervalMinutes = reminder.intervalMinutes;
+    startTime = reminder.startTime;
+    endTime = reminder.isAllDay ? _defaultEnd : reminder.endTime;
+    allDay = reminder.isAllDay;
+    selectedNotifType = reminder.notificationType;
+    selectedAlarmSound = reminder.alarmSound;
+    vibrate = reminder.vibrate;
+    loopAudio = reminder.loopAudio;
+    isActive = reminder.isActive;
+    selectedDays = Set.of(reminder.days);
   }
 
-  void setInterval(int minutes) => intervalMinutes.value = minutes;
+  void setInterval(int minutes) => intervalMinutes = minutes;
 
   bool get allDaysSelected =>
       selectedDays.length == RepeatReminder.allWeekdays.length;
 
   void toggleDay(int weekday) {
-    if (!selectedDays.remove(weekday)) selectedDays.add(weekday);
+    selectedDays = selectedDays.contains(weekday)
+        ? ({...selectedDays}..remove(weekday))
+        : {...selectedDays, weekday};
   }
 
   /// Selects every day, or clears them all when every day is already on.
   void toggleAllDays() {
     if (allDaysSelected) {
-      selectedDays.clear();
+      selectedDays = {};
     } else {
-      selectedDays.assignAll(RepeatReminder.allWeekdays);
+      selectedDays = Set.of(RepeatReminder.allWeekdays);
     }
   }
-  void setStartTime(TimeOfDay time) => startTime.value = time;
-  void setEndTime(TimeOfDay time) => endTime.value = time;
-  void setNotifType(String type) => selectedNotifType.value = type;
+  void setStartTime(TimeOfDay time) => startTime = time;
+  void setEndTime(TimeOfDay time) => endTime = time;
+  void setNotifType(String type) => selectedNotifType = type;
 
   /// Validates a typed custom interval; returns null when it is acceptable.
   String? validateCustomInterval(String raw) {
@@ -295,16 +414,16 @@ class RepeatReminderController extends GetxController {
       title: titleController.text.trim(),
       note: note.isEmpty ? null : note,
       clearNote: note.isEmpty,
-      intervalMinutes: intervalMinutes.value,
-      startTime: startTime.value,
-      endTime: allDay.value ? startTime.value : endTime.value,
-      notificationType: selectedNotifType.value,
-      alarmSound: selectedAlarmSound.value,
-      clearAlarmSound: selectedAlarmSound.value == null,
-      vibrate: vibrate.value,
-      loopAudio: loopAudio.value,
+      intervalMinutes: intervalMinutes,
+      startTime: startTime,
+      endTime: allDay ? startTime : endTime,
+      notificationType: selectedNotifType,
+      alarmSound: selectedAlarmSound,
+      clearAlarmSound: selectedAlarmSound == null,
+      vibrate: vibrate,
+      loopAudio: loopAudio,
       days: selectedDays.toSet(),
-      isActive: isActive.value,
+      isActive: isActive,
     );
   }
 
@@ -324,15 +443,15 @@ class RepeatReminderController extends GetxController {
       error = 'repeat_name_required'.tr;
     } else if (title.length < 2) {
       error = 'repeat_name_too_short'.tr;
-    } else if (intervalMinutes.value < AppConstants.minRepeatIntervalMinutes ||
-        intervalMinutes.value > AppConstants.maxRepeatIntervalMinutes) {
+    } else if (intervalMinutes < AppConstants.minRepeatIntervalMinutes ||
+        intervalMinutes > AppConstants.maxRepeatIntervalMinutes) {
       error = 'repeat_interval_invalid'.trParams({
         'min': AppConstants.minRepeatIntervalMinutes.localizedDigits,
         'max': AppConstants.maxRepeatIntervalMinutes.localizedDigits,
       });
     } else if (selectedDays.isEmpty) {
       error = 'repeat_days_required'.tr;
-    } else if (isActive.value &&
+    } else if (isActive &&
         _activeLimitReached(excludingId: editingReminder?.id)) {
       error = _limitMessage();
     }
@@ -349,17 +468,17 @@ class RepeatReminderController extends GetxController {
   void _resetForm() {
     titleController.clear();
     noteController.clear();
-    titleInputRx.value = '';
-    intervalMinutes.value = _defaultInterval;
-    startTime.value = _defaultStart;
-    endTime.value = _defaultEnd;
-    allDay.value = false;
-    selectedNotifType.value = AppConstants.notifTypeAlarm;
-    selectedAlarmSound.value = null;
-    vibrate.value = true;
-    loopAudio.value = false;
-    isActive.value = true;
-    selectedDays.assignAll(RepeatReminder.allWeekdays);
+    titleInputRx = '';
+    intervalMinutes = _defaultInterval;
+    startTime = _defaultStart;
+    endTime = _defaultEnd;
+    allDay = false;
+    selectedNotifType = AppConstants.notifTypeAlarm;
+    selectedAlarmSound = null;
+    vibrate = true;
+    loopAudio = false;
+    isActive = true;
+    selectedDays = Set.of(RepeatReminder.allWeekdays);
     editingReminder = null;
   }
 }

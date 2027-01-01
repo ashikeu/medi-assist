@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/constants/app_colors.dart';
+import '../../../../../core/localization/translator.dart';
 
 /// Shown when the phone blocked the app from starting after a restart, which
 /// left every reminder switched off until the app was opened.

@@ -1,16 +1,16 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/modules/home/controllers/home_controller.dart';
 import 'app/routes/app_pages.dart';
 import 'core/bindings/initial_binding.dart';
 import 'core/localization/app_locales.dart';
-import 'core/localization/app_translations.dart';
+import 'core/localization/translator.dart';
 import 'core/localization/twelve_hour_material_localizations.dart';
+import 'core/navigation/app_navigator.dart';
 import 'core/services/alarm_sound_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/reminder_scheduler.dart';
+import 'core/state/app_container.dart';
 import 'core/themes/app_theme.dart';
 
 /// Upper bound on the OS font scale.
@@ -32,6 +32,7 @@ class _MediAssistAppState extends State<MediAssistApp>
   @override
   void initState() {
     super.initState();
+    createServices();
     WidgetsBinding.instance.addObserver(this);
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -75,7 +76,7 @@ class _MediAssistAppState extends State<MediAssistApp>
 
     // A phone that blocks auto-start only becomes detectable once its boot
     // grace period has passed, which may be on a resume rather than at launch.
-    if (Get.isRegistered<HomeController>()) {
+    if (appContainer.exists(homeControllerProvider)) {
       await HomeController.to.checkBootHealth();
     }
 
@@ -84,45 +85,35 @@ class _MediAssistAppState extends State<MediAssistApp>
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp(
-      // `onGenerateTitle`, not `title`: a plain `title: 'app_name'.tr` is
-      // evaluated here, as a constructor argument, and GetX only registers the
-      // translations and sets `Get.locale` in GetMaterialApp's own initState.
-      // `.tr` returns the raw key when `Get.locale` is null, and this build
-      // method is not re-run by `Get.updateLocale` — so the Android recents
-      // label would read "app_name" for the life of the process. MaterialApp
-      // calls this callback during its build instead, and again on rebuild.
+    return MaterialApp(
+      navigatorKey: AppNavigator.key,
+      navigatorObservers: [AppNavigator.observer],
+      // `onGenerateTitle`, not `title`, so the Android recents label is
+      // resolved again whenever the app rebuilds in another language.
       onGenerateTitle: (_) => 'app_name'.tr,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: ThemeMode.system,
       initialRoute: AppPages.initial,
-      getPages: AppPages.routes,
-      initialBinding: InitialBinding(),
+      onGenerateRoute: AppPages.onGenerateRoute,
+      onGenerateInitialRoutes: AppPages.onGenerateInitialRoutes,
 
       // ── Language ────────────────────────────────────────────────────────
-      // `locale` seeds the app from the persisted choice; `AppLocales.change`
-      // swaps it later via Get.updateLocale, which rebuilds from here down so
-      // every `.tr` re-resolves without a restart. `fallbackLocale` is English,
-      // which is also what a user who has never chosen gets.
-      translations: AppTranslations(),
-      locale: AppLocales.initial.locale,
-      fallbackLocale: AppLocales.fallback.locale,
+      // `main()` sets this from the persisted choice; `AppLocales.change` swaps
+      // it later, which rebuilds from here down so every `.tr` re-resolves
+      // without a restart.
+      locale: Translator.locale,
       // Translates Flutter's own widgets too — the date and time pickers, the
-      // text-selection menu — which `translations` above does not cover.
+      // text-selection menu — which `AppTranslations` does not cover.
       localizationsDelegates: const [
         // Must precede GlobalMaterialLocalizations.delegate — only the first
         // delegate per type is loaded. It wraps that one to pin the time picker
         // to a 12-hour dial, which Bengali's own locale data does not do.
         TwelveHourMaterialLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: AppLocales.supportedLocales,
-      defaultTransition: Transition.cupertino,
-      transitionDuration: const Duration(milliseconds: 300),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(

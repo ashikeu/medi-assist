@@ -19,7 +19,7 @@ void main() {
       }
     });
 
-    // The failure this guards against is silent: GetX falls back to printing
+    // The failure this guards against is silent: `.tr` falls back to printing
     // the key itself, so a missing translation ships as "medicine_add" on the
     // button rather than as a crash.
     test('define exactly the same keys in every language', () {

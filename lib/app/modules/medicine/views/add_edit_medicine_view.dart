@@ -1,17 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/core/widgets/alarm_sound_picker.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/core/widgets/notif_type_selector.dart';
 import '../controllers/medicine_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
-class AddEditMedicineView extends StatelessWidget {
+class AddEditMedicineView extends LiveConsumerWidget {
   const AddEditMedicineView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MedicineController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(medicineControllerProvider.notifier);
     final isEditing = controller.editingMedicine != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -52,12 +54,16 @@ class AddEditMedicineView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // ✅ Shared reusable widget — no more GridView.builder Obx bug
-              NotifTypeSelector(
-                selectedNotifType: controller.selectedNotifType,
-                onChanged: controller.setNotifType,
-                isDark: isDark,
-              ),
+              // ✅ Shared reusable widget — no more GridView.builder bug
+              LiveConsumer(builder: (ref) {
+                ref.watch(medicineControllerProvider.select(
+                    (s) => s.selectedNotifType));
+                return NotifTypeSelector(
+                  selectedNotifType: controller.selectedNotifType,
+                  onChanged: controller.setNotifType,
+                  isDark: isDark,
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildSectionLabel('alarm_sound'.tr, Icons.music_note_rounded),
@@ -66,13 +72,17 @@ class AddEditMedicineView extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12, color: Colors.grey.shade500)),
               const SizedBox(height: 12),
-              AlarmSoundRow(
-                selected: controller.selectedAlarmSound,
-                onChanged: (sound) =>
-                    controller.selectedAlarmSound.value = sound,
-                isDark: isDark,
-                accent: AppColors.medicineColor,
-              ),
+              LiveConsumer(builder: (ref) {
+                ref.watch(medicineControllerProvider.select(
+                    (s) => s.selectedAlarmSound));
+                return AlarmSoundRow(
+                  selected: controller.selectedAlarmSound,
+                  onChanged: (sound) =>
+                      controller.selectedAlarmSound = sound,
+                  isDark: isDark,
+                  accent: AppColors.medicineColor,
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildActiveToggle(controller, isDark),
@@ -92,7 +102,7 @@ class AddEditMedicineView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -112,7 +122,7 @@ class AddEditMedicineView extends StatelessWidget {
             icon: const Icon(Icons.delete_outline_rounded,
                 color: AppColors.danger),
             onPressed: () {
-              final c = Get.find<MedicineController>();
+              final c = MedicineController.to;
               c.deleteMedicine(c.editingMedicine!, closeEditor: true);
             },
           ),
@@ -212,7 +222,9 @@ class AddEditMedicineView extends StatelessWidget {
 
   Widget _buildTimesSection(
       MedicineController controller, BuildContext context, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicineControllerProvider.select(
+          (s) => s.selectedTimes));
       return Column(
         children: [
           if (controller.selectedTimes.isNotEmpty)
@@ -338,7 +350,9 @@ class AddEditMedicineView extends StatelessWidget {
   }
 
   Widget _buildActiveToggle(MedicineController controller, bool isDark) {
-    return Obx(() => Container(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicineControllerProvider.select((s) => s.isActive));
+      return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkCard : AppColors.lightCard,
@@ -353,16 +367,16 @@ class AddEditMedicineView extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: controller.isActive.value
+                  color: controller.isActive
                       ? AppColors.secondary.withOpacity(0.1)
                       : Colors.grey.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
-                  controller.isActive.value
+                  controller.isActive
                       ? Icons.check_circle_outline_rounded
                       : Icons.pause_circle_outline_rounded,
-                  color: controller.isActive.value
+                  color: controller.isActive
                       ? AppColors.secondary
                       : Colors.grey,
                   size: 22,
@@ -377,7 +391,7 @@ class AddEditMedicineView extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                     Text(
-                      controller.isActive.value
+                      controller.isActive
                           ? 'reminders_are_active'.tr
                           : 'reminders_are_paused'.tr,
                       style: TextStyle(
@@ -387,21 +401,24 @@ class AddEditMedicineView extends StatelessWidget {
                 ),
               ),
               Switch(
-                value: controller.isActive.value,
-                onChanged: (v) => controller.isActive.value = v,
+                value: controller.isActive,
+                onChanged: (v) => controller.isActive = v,
                 activeColor: AppColors.secondary,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ],
           ),
-        ));
+        );
+    });
   }
 
   Widget _buildSaveButton(MedicineController controller, bool isEditing) {
-    return Obx(() => SizedBox(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicineControllerProvider.select((s) => s.isLoading));
+      return SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: controller.isLoading.value
+            onPressed: controller.isLoading
                 ? null
                 : () => isEditing
                     ? controller.updateMedicine()
@@ -415,7 +432,7 @@ class AddEditMedicineView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16)),
               elevation: 0,
             ),
-            child: controller.isLoading.value
+            child: controller.isLoading
                 ? const SizedBox(
                     width: 22,
                     height: 22,
@@ -442,6 +459,7 @@ class AddEditMedicineView extends StatelessWidget {
                     ],
                   ),
           ),
-        ));
+        );
+    });
   }
 }

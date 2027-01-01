@@ -4,17 +4,14 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
-  flutter: ">=3.22.0"
+  sdk: '>=3.14.0 <4.0.0'
+  flutter: ">=3.50.0"
 
 dependencies:
   flutter:
     sdk: flutter
-  flutter_localizations:
-    sdk: flutter
 
   # State Management & Storage
-  get: ^4.6.6
   get_storage: ^2.1.1
 
   # Notifications
@@ -22,14 +19,16 @@ dependencies:
   timezone: ^0.10.1
 
   # Alarm (plays sound, vibrates, works even if app is killed)
-  alarm: ^5.1.3
+  # Pinned: from 5.15.0 an alarm that does not loop ends, notification included,
+  # as soon as its sound does. Test ringing on a phone before raising it.
+  alarm: 5.2.1
 
   # Background / Foreground Service (24/7 running service)
   # Permissions
   permission_handler: ^12.0.1
 
   # UI Helpers
-  flutter_slidable: ^3.1.1
+  flutter_slidable: ^5.3.0
   intl: ^0.20.2
   cupertino_icons: ^1.0.8
 
@@ -41,8 +40,14 @@ dependencies:
   
   # Share Plus - for sharing backup files
   share_plus: ^10.1.2
-  flutter_timezone: ^5.1.0
+  flutter_timezone: 5.1.0
+  flutter_riverpod: ^3.5.0
 
+  # Flutter's Material widgets, which moved out of the SDK. Pinned on purpose:
+  # 1.0.1 is the same code as the SDK's own copy, while later versions change how
+  # things look (1.12 lightens the backdrop behind pickers and sheets, 1.13
+  # changes pull-to-refresh and dropdowns). Check the screens when raising it.
+  material_ui: 1.0.1
 
 dev_dependencies:
   flutter_test:

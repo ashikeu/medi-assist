@@ -1,13 +1,15 @@
 import 'dart:io';
 
 import 'package:alarm/alarm.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/alarm_sound_model.dart';
 import 'alarm_sound_service.dart';
 import 'schedule_outcome.dart';
 import 'storage_service.dart';
+import '../state/app_container.dart';
+import '../localization/translator.dart';
 
 /// Label on the ringing notification's stop action.
 ///
@@ -17,8 +19,10 @@ import 'storage_service.dart';
 /// whichever language was in force when the alarm was set.
 String get _stopButtonLabel => 'alarm_stop'.tr;
 
-class AlarmService extends GetxService {
-  static AlarmService get to => Get.find();
+final alarmServiceProvider = Provider<AlarmService>((ref) => AlarmService());
+
+class AlarmService {
+  static AlarmService get to => appContainer.read(alarmServiceProvider);
 
   /// Bridge to the native daily-alarm mirror — see `MainActivity.kt` and
   /// `DailyAlarmRearmReceiver.kt`.

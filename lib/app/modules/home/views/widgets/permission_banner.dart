@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
-import 'package:get/get.dart';
+import 'package:medi_assist/core/localization/translator.dart';
 
 
 class PermissionBanner extends StatelessWidget {

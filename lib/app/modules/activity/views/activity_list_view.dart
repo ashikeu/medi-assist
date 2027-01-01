@@ -1,20 +1,23 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:get/get.dart';
 import 'package:medi_assist/app/routes/app_pages.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/app_utils.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/models/activity_model.dart';
 import '../controllers/activity_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/themes/app_theme.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
 
-class ActivityListView extends StatelessWidget {
+class ActivityListView extends LiveConsumerWidget {
   const ActivityListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<ActivityController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(activityControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -25,8 +28,10 @@ class ActivityListView extends StatelessWidget {
         children: [
           _buildSearchBar(controller, isDark),
           Expanded(
-            child: Obx(() {
-              if (controller.isLoading.value) {
+            child: LiveConsumer(builder: (ref) {
+              ref.watch(activityControllerProvider.select(
+                  (s) => (s.isLoading, s.activities, s.searchQuery)));
+              if (controller.isLoading) {
                 return const Center(
                   child: CircularProgressIndicator(
                     color: AppColors.activityColor,
@@ -53,7 +58,7 @@ class ActivityListView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -83,16 +88,18 @@ class ActivityListView extends StatelessWidget {
               letterSpacing: -0.3,
             ),
           ),
-          Obx(
-            () => Text(
+          LiveConsumer(builder: (ref) {
+            ref.watch(activityControllerProvider.select(
+                (s) => s.activeActivitiesCount));
+            return Text(
               '${controller.activeActivitiesCount} active reminder${controller.activeActivitiesCount != 1 ? 's' : ''}',
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.activityColor,
                 fontWeight: FontWeight.w500,
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       actions: [
@@ -127,17 +134,19 @@ class ActivityListView extends StatelessWidget {
             color: AppColors.activityColor,
             size: 20,
           ),
-          suffixIcon: Obx(
-            () => controller.searchQuery.value.isNotEmpty
+          suffixIcon: LiveConsumer(builder: (ref) {
+            ref.watch(activityControllerProvider.select(
+                (s) => s.searchQuery));
+            return controller.searchQuery.isNotEmpty
                 ? GestureDetector(
                     onTap: () {
                       controller.clearSearch();
-                      FocusScope.of(Get.context!).unfocus();
+                      FocusScope.of(AppNavigator.context!).unfocus();
                     },
                     child: const Icon(Icons.close_rounded, size: 18),
                   )
-                : const SizedBox.shrink(),
-          ),
+                : const SizedBox.shrink();
+          }),
           contentPadding:
               const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           enabledBorder: OutlineInputBorder(
@@ -202,7 +211,7 @@ class ActivityListView extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'activity_not_found'.tr
                   : 'activity_empty_title'.tr,
               style: const TextStyle(
@@ -213,7 +222,7 @@ class ActivityListView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              controller.searchQuery.value.isNotEmpty
+              controller.searchQuery.isNotEmpty
                   ? 'try_different_search'.tr
                   : 'activity_empty_detail'.tr,
               style: TextStyle(
@@ -234,7 +243,7 @@ class ActivityListView extends StatelessWidget {
     return FloatingActionButton.extended(
       onPressed: () {
         controller.prepareForAdd();
-        Get.toNamed(Routes.addEditActivity);
+        AppNavigator.toNamed(Routes.addEditActivity);
       },
       backgroundColor: AppColors.activityColor,
       foregroundColor: Colors.white,
@@ -322,9 +331,10 @@ class _ActivityListItemState extends State<_ActivityListItem>
               extentRatio: 0.45,
               children: [
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) {
                     widget.controller.prepareForEdit(activity);
-                    Get.toNamed(Routes.addEditActivity);
+                    AppNavigator.toNamed(Routes.addEditActivity);
                   },
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
@@ -336,6 +346,7 @@ class _ActivityListItemState extends State<_ActivityListItem>
                   ),
                 ),
                 SlidableAction(
+                  padding: AppTheme.swipeActionPadding,
                   onPressed: (ctx) =>
                       widget.controller.deleteActivity(activity),
                   backgroundColor: AppColors.danger,

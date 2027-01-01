@@ -1,8 +1,8 @@
-import 'package:get/get.dart';
 
 import '../constants/app_constants.dart';
 import '../utils/medical_units.dart';
 import 'localized_digits.dart';
+import 'translator.dart';
 
 /// Display names for the medical-record tables in `AppConstants`.
 ///

@@ -1,20 +1,22 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/core/localization/medical_labels.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/constants/app_constants.dart';
 import 'package:medi_assist/core/utils/medical_units.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import '../controllers/medical_records_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
-class AddEditMedicalRecordView extends StatelessWidget {
+class AddEditMedicalRecordView extends LiveConsumerWidget {
   const AddEditMedicalRecordView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<MedicalRecordsController>();
-    final args = Get.arguments as Map<String, dynamic>? ?? {};
-    final type = args['type'] as String? ?? controller.currentType.value;
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(medicalRecordsControllerProvider.notifier);
+    final args = AppNavigator.arguments as Map<String, dynamic>? ?? {};
+    final type = args['type'] as String? ?? controller.currentType;
     final isEditing = controller.editingRecord != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -94,7 +96,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -195,12 +197,14 @@ class AddEditMedicalRecordView extends StatelessWidget {
     List<String> categories,
     bool isDark,
   ) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicalRecordsControllerProvider.select(
+          (s) => s.selectedCategory));
       // Ensure selected value is valid
-      final currentVal = controller.selectedCategory.value.isEmpty
+      final currentVal = controller.selectedCategory.isEmpty
           ? categories.first
-          : (categories.contains(controller.selectedCategory.value)
-              ? controller.selectedCategory.value
+          : (categories.contains(controller.selectedCategory)
+              ? controller.selectedCategory
               : categories.first);
 
       return Container(
@@ -303,7 +307,9 @@ class AddEditMedicalRecordView extends StatelessWidget {
     BuildContext context,
     bool isDark,
   ) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicalRecordsControllerProvider.select(
+          (s) => s.selectedDateTime));
       return Container(
         decoration: BoxDecoration(
           color: isDark ? AppColors.darkCard : AppColors.lightCard,
@@ -352,7 +358,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
                           ),
                           Text(
                             TimeUtils.formatDate(
-                                controller.selectedDateTime.value),
+                                controller.selectedDateTime),
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -413,7 +419,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
                           ),
                           Text(
                             TimeUtils.formatDateTime(
-                                controller.selectedDateTime.value),
+                                controller.selectedDateTime),
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -444,7 +450,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
     final now = DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: controller.selectedDateTime.value,
+      initialDate: controller.selectedDateTime,
       firstDate: DateTime(now.year - 5),
       lastDate: now,
       builder: (ctx, child) {
@@ -460,7 +466,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
       },
     );
     if (picked != null) {
-      final current = controller.selectedDateTime.value;
+      final current = controller.selectedDateTime;
       controller.setDateTime(DateTime(
         picked.year,
         picked.month,
@@ -475,7 +481,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
     MedicalRecordsController controller,
     BuildContext context,
   ) async {
-    final current = controller.selectedDateTime.value;
+    final current = controller.selectedDateTime;
     final picked = await showTimePicker(
       context: context,
       initialTime:
@@ -546,11 +552,13 @@ class AddEditMedicalRecordView extends StatelessWidget {
     String type,
     String label,
   ) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(medicalRecordsControllerProvider.select(
+          (s) => s.isLoading));
       return SizedBox(
         width: double.infinity,
         child: ElevatedButton(
-          onPressed: controller.isLoading.value
+          onPressed: controller.isLoading
               ? null
               : () => isEditing
                   ? controller.updateRecord(type)
@@ -565,7 +573,7 @@ class AddEditMedicalRecordView extends StatelessWidget {
             ),
             elevation: 0,
           ),
-          child: controller.isLoading.value
+          child: controller.isLoading
               ? const SizedBox(
                   width: 22,
                   height: 22,

@@ -1,6 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
@@ -9,21 +8,27 @@ import '../../../../core/utils/time_utils.dart';
 import '../../../../models/repeat_reminder_model.dart';
 import '../../../routes/app_pages.dart';
 import '../controllers/repeat_reminder_controller.dart';
+import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/themes/app_theme.dart';
+import '../../../../core/navigation/app_navigator.dart';
 
-class RepeatReminderListView extends StatelessWidget {
+class RepeatReminderListView extends LiveConsumerWidget {
   const RepeatReminderListView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<RepeatReminderController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(repeatReminderControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: _buildAppBar(context, controller, isDark),
       floatingActionButton: _buildFAB(controller),
-      body: Obx(() {
-        if (controller.isLoading.value && controller.reminders.isEmpty) {
+      body: LiveConsumer(builder: (ref) {
+        ref.watch(repeatReminderControllerProvider.select(
+            (s) => (s.isLoading, s.reminders)));
+        if (controller.isLoading && controller.reminders.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(color: AppColors.repeatColor),
           );
@@ -31,8 +36,6 @@ class RepeatReminderListView extends StatelessWidget {
         if (controller.reminders.isEmpty) {
           return _buildEmptyState(controller);
         }
-        // Eager children, not ListView.builder: a lazy itemBuilder runs after
-        // Obx has stopped recording, so edits would not repaint the list.
         final now = DateTime.now();
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
@@ -59,7 +62,7 @@ class RepeatReminderListView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -88,18 +91,20 @@ class RepeatReminderListView extends StatelessWidget {
               letterSpacing: -0.3,
             ),
           ),
-          Obx(
-            () => Text(
+          LiveConsumer(builder: (ref) {
+            ref.watch(repeatReminderControllerProvider.select(
+                (s) => s.activeCount));
+            return Text(
               'repeat_active_count'.trParams({
-                'count': controller.activeCount.value.localizedDigits,
+                'count': controller.activeCount.localizedDigits,
               }),
               style: const TextStyle(
                 fontSize: 12,
                 color: AppColors.repeatColor,
                 fontWeight: FontWeight.w500,
               ),
-            ),
-          ),
+            );
+          }),
         ],
       ),
       actions: [
@@ -167,7 +172,7 @@ class RepeatReminderListView extends StatelessWidget {
     return FloatingActionButton.extended(
       onPressed: () {
         controller.prepareForAdd();
-        Get.toNamed(Routes.addEditRepeatReminder);
+        AppNavigator.toNamed(Routes.addEditRepeatReminder);
       },
       backgroundColor: AppColors.repeatColor,
       foregroundColor: Colors.white,
@@ -208,9 +213,10 @@ class _RepeatReminderCard extends StatelessWidget {
           extentRatio: 0.45,
           children: [
             SlidableAction(
+              padding: AppTheme.swipeActionPadding,
               onPressed: (_) {
                 controller.prepareForEdit(reminder);
-                Get.toNamed(Routes.addEditRepeatReminder);
+                AppNavigator.toNamed(Routes.addEditRepeatReminder);
               },
               backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
@@ -222,6 +228,7 @@ class _RepeatReminderCard extends StatelessWidget {
               ),
             ),
             SlidableAction(
+              padding: AppTheme.swipeActionPadding,
               onPressed: (_) => controller.deleteReminder(reminder),
               backgroundColor: AppColors.danger,
               foregroundColor: Colors.white,
@@ -237,7 +244,7 @@ class _RepeatReminderCard extends StatelessWidget {
         child: GestureDetector(
           onTap: () {
             controller.prepareForEdit(reminder);
-            Get.toNamed(Routes.addEditRepeatReminder);
+            AppNavigator.toNamed(Routes.addEditRepeatReminder);
           },
           child: _buildCard(),
         ),

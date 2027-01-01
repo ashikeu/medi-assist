@@ -1,20 +1,21 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/data/location_catalog.dart';
 import '../controllers/prayer_controller.dart';
+import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
 
 /// Where the user chooses the place prayer times are calculated for: GPS,
 /// the bundled country → division → district → area catalogue, or a
 /// hand-entered coordinate.
-class PrayerLocationView extends StatelessWidget {
+class PrayerLocationView extends LiveConsumerWidget {
   const PrayerLocationView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -62,10 +63,11 @@ class PrayerLocationView extends StatelessWidget {
 
   // ─── Current selection ────────────────────────────────────────────────────
   Widget _buildCurrentCard(PrayerController controller, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(prayerControllerProvider.select((s) => s.locationLabel));
       // Depend on the label so the card repaints as soon as a new place is
       // applied, rather than only on the next push of this route.
-      final label = controller.locationLabel.value;
+      final label = controller.locationLabel;
       final location = controller.location;
 
       return Container(
@@ -134,14 +136,16 @@ class PrayerLocationView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Obx(
-            () => SizedBox(
+          LiveConsumer(builder: (ref) {
+            ref.watch(prayerControllerProvider.select(
+                (s) => s.isLocating));
+            return SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: controller.isLocating.value
+                onPressed: controller.isLocating
                     ? null
                     : controller.useCurrentLocation,
-                icon: controller.isLocating.value
+                icon: controller.isLocating
                     ? const SizedBox(
                         width: 16,
                         height: 16,
@@ -151,7 +155,7 @@ class PrayerLocationView extends StatelessWidget {
                         ),
                       )
                     : const Icon(Icons.my_location_rounded, size: 18),
-                label: Text(controller.isLocating.value
+                label: Text(controller.isLocating
                     ? 'prayer_location_locating'.tr
                     : 'prayer_location_use_gps'.tr),
                 style: ElevatedButton.styleFrom(
@@ -163,8 +167,8 @@ class PrayerLocationView extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
           const SizedBox(height: 8),
           Text(
             'prayer_location_gps_override'.tr,
@@ -183,13 +187,16 @@ class PrayerLocationView extends StatelessWidget {
   Widget _buildCatalogCard(PrayerController controller, bool isDark) {
     return _card(
       isDark: isDark,
-      child: Obx(() {
-        // Every dropdown below reads these, so touching them here registers
-        // the whole card as a dependency in one place.
-        final countryCode = controller.pickerCountryCode.value;
-        final division = controller.pickerDivision.value;
-        final district = controller.pickerDistrict.value;
-        final area = controller.pickerArea.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => (
+              s.pickerCountryCode, s.pickerDivision, s.pickerDistrict,
+              s.pickerArea
+            )));
+        final countryCode = controller.pickerCountryCode;
+        final division = controller.pickerDivision;
+        final district = controller.pickerDistrict;
+        final area = controller.pickerArea;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -92,14 +92,14 @@ A comprehensive health reminder Android app built with Flutter for patients who 
 
 ### State Management
 
-GetX (GetxController + Obx + RxList/RxInt/RxString)
+Riverpod (`Notifier` controllers with immutable state, no code generation)
 
 
-### Project Structure (GetX CLI pattern)
+### Project Structure
 
 lib/
 ├── main.dart                    # App entry, alarm listener, snooze logic
-├── app.dart                     # GetMaterialApp, lifecycle observer
+├── app.dart                     # MaterialApp, lifecycle observer
 ├── core/
 │   ├── constants/
 │   │   ├── app_constants.dart   # All keys, IDs, types, asset paths
@@ -114,7 +114,11 @@ lib/
 │   │   ├── backup_service.dart       # JSON export / import with rollback
 │   │   └── reminder_scheduler.dart   # Central scheduler (notif + alarm)
 │   ├── bindings/
-│   │   └── initial_binding.dart # Permanent service registrations
+│   │   └── initial_binding.dart # Creates the app-wide services at startup
+│   ├── navigation/
+│   │   ├── app_navigator.dart   # Navigation and dialogs without a context
+│   │   └── app_page_route.dart  # Page transitions
+│   ├── state/                   # Riverpod container, LiveConsumer, LiveNotifier
 │   ├── utils/
 │   │   ├── id_generator.dart    # Unique ID + stable int ID generation
 │   │   ├── time_utils.dart      # Time formatting, next occurrence, greeting
@@ -142,13 +146,14 @@ lib/
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `get` | ^4.6.6 | State management, navigation, dependency injection |
+| `flutter_riverpod` | ^3.5.0 | State management, dependency injection |
+| `material_ui` | 1.0.1 (pinned) | Flutter's Material widgets, now a separate package |
 | `get_storage` | ^2.1.1 | Local persistent storage (no SQLite overhead) |
-| `alarm` | ^5.1.3 | Native exact alarms with full-screen intent & sound |
+| `alarm` | 5.2.1 (pinned) | Native exact alarms with full-screen intent & sound |
 | `flutter_local_notifications` | ^19.5.0 | Daily scheduled notifications |
-| `flutter_timezone` | ^5.1.0 | Resolves the device zone so reminders use local wall-clock time |
+| `flutter_timezone` | 5.1.0 | Resolves the device zone so reminders use local wall-clock time |
 | `permission_handler` | ^12.0.1 | Runtime Android permissions |
-| `flutter_slidable` | ^3.1.1 | Swipe-to-edit / swipe-to-delete list items |
+| `flutter_slidable` | ^5.3.0 | Swipe-to-edit / swipe-to-delete list items |
 | `timezone` | ^0.10.1 | Timezone-aware notification scheduling |
 | `intl` | ^0.20.2 | Date/time formatting |
 
@@ -158,14 +163,14 @@ lib/
 | Requirement | Minimum |
 |-------------|---------|
 | Android | 8.0 (API 26) |
-| Flutter | 3.22.0 |
-| Dart | 3.3.0 |
-| Gradle | 8.14 |
-| AGP | 8.11.1 |
-| Kotlin | 2.2.20 |
-| JDK | 17–23 (Gradle 8.14 rejects JDK 25) |
+| Flutter | 3.50.0 |
+| Dart | 3.14.0 |
+| Gradle | 9.5.0 |
+| AGP | 9.3.1 |
+| Kotlin | 2.4.20 |
+| JDK | 17 |
 
-> Android Studio bundles JDK 25, which Gradle 8.14 refuses. Point Flutter at a
+> If Flutter picks up an unsuitable JDK, point it at a
 > supported JDK once per machine:
 > `flutter config --jdk-dir="C:/path/to/jdk-20"`
 
@@ -231,12 +236,13 @@ Alarm fires at scheduled time
 Alarm.ringing stream emits
        │
        ▼
-_rescheduleAlarmForNextDay()
-same ID, +24 hours
-       │
-       ▼
 In-app screen shows (if app open)
 Notification shows Stop button (always)
+       │
+       ▼
+DailyAlarmRearmReceiver, 2 min later:
+same ID, next day (Stop and Snooze in
+the app re-arm it right away)
        │
    ┌───┴───┐
    Stop   Snooze
@@ -284,12 +290,12 @@ Contributions are welcome! This project is maintained for the benefit of patient
 
 ### Contribution Guidelines
 
-- Follow the existing **GetX pattern** (controller / view / binding separation)
+- Follow the existing **Riverpod pattern** (`LiveNotifier` controller / view separation)
 - Use **relative imports** — never `package:medi_assist/` inside the project
-- All Obx widgets must access actual `.obs` Rx variables directly, via `.value`
-  (interpolating the `Rx` object itself compiles but comparisons against it
-  always fail)
-- Do not use `GridView.builder` or `ListView.builder` inside `Obx` (lazy itemBuilder breaks GetX tracking — use eager `.map().toList()` instead)
+- Read providers in widgets with `LiveConsumer`, not Riverpod's own `Consumer`
+- Give state a **new** list or map on every change; mutating one repaints nothing
+- Do not call `ref.watch` inside a `GridView.builder` / `ListView.builder`
+  `itemBuilder` — watch outside it, or use eager `.map().toList()`
 - **Never duplicate reminder-ID arithmetic.** The helpers at the bottom of
   `ReminderScheduler` are the only copy; a second one silently produces a
   different ID for the same reminder and users get duplicate notifications
@@ -387,4 +393,4 @@ Built with ❤️ for patients who deserve reliable, free health tools.
 **If MediAssist helped you, please ⭐ star the repository to help other patients find it.**
 
 
-Made with Flutter · Powered by GetX · Free for patients forever
+Made with Flutter · Powered by Riverpod · Free for patients forever

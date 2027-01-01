@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../../core/constants/app_colors.dart';
 import '../../controllers/home_controller.dart';
+import '../../../../../core/state/live_consumer.dart';
+import '../../../../../core/localization/translator.dart';
 
 /// Surfaces whether reminders can actually fire on time.
 ///
@@ -18,7 +19,8 @@ class ReminderStatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(homeControllerProvider.select((s) => s.permissionStatus));
       final status = controller.permissionStatus;
       final exactAlarm = status['exactAlarm'] ?? false;
       final notifications = status['notification'] ?? false;

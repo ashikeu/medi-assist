@@ -1,21 +1,22 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/localization/localized_digits.dart';
 import '../../../../core/prayer/calculation_params.dart';
 import '../controllers/prayer_controller.dart';
+import '../../../../core/state/live_consumer.dart';
+import '../../../../core/localization/translator.dart';
 
 /// The weekly and monthly timetables.
 ///
 /// A wide table of five columns does not fit a phone, so the rows scroll
 /// horizontally as one unit with the header pinned above them.
-class PrayerCalendarView extends StatelessWidget {
+class PrayerCalendarView extends LiveConsumerWidget {
   const PrayerCalendarView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PrayerController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(prayerControllerProvider.notifier);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
@@ -41,8 +42,10 @@ class PrayerCalendarView extends StatelessWidget {
   Widget _buildModeToggle(PrayerController controller, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-      child: Obx(() {
-        final monthly = controller.calendarIsMonthly.value;
+      child: LiveConsumer(builder: (ref) {
+        ref.watch(prayerControllerProvider.select(
+            (s) => s.calendarIsMonthly));
+        final monthly = controller.calendarIsMonthly;
         return Row(
           children: [
             Expanded(
@@ -106,11 +109,10 @@ class PrayerCalendarView extends StatelessWidget {
   Widget _buildNavigator(PrayerController controller, bool isDark) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Obx(() {
-        // Read the anchor so Obx tracks it — `calendarTitle` derives from it
-        // but is a plain getter, so it registers no dependency of its own.
-        controller.calendarMonth.value;
-        controller.calendarIsMonthly.value;
+      child: LiveConsumer(builder: (ref) {
+        // `calendarTitle` is derived from these two.
+        ref.watch(prayerControllerProvider.select(
+            (s) => (s.calendarMonth, s.calendarIsMonthly)));
         return Row(
           children: [
             IconButton(
@@ -140,7 +142,8 @@ class PrayerCalendarView extends StatelessWidget {
   }
 
   Widget _buildTable(PrayerController controller, bool isDark) {
-    return Obx(() {
+    return LiveConsumer(builder: (ref) {
+      ref.watch(prayerControllerProvider.select((s) => s.calendarRows));
       final rows = controller.calendarRows.toList();
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -154,8 +157,6 @@ class PrayerCalendarView extends StatelessWidget {
                 child: SingleChildScrollView(
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.only(bottom: 24),
-                  // Eager `.map().toList()`, not a builder — a lazy builder
-                  // inside Obx would not be tracked as a dependency.
                   child: Column(
                     children: rows
                         .map((row) => _buildDayRow(row, isDark))

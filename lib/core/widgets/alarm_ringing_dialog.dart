@@ -1,6 +1,5 @@
 import 'package:alarm/alarm.dart';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get_storage/get_storage.dart';
 
 import '../constants/app_colors.dart';
@@ -8,19 +7,21 @@ import '../localization/localized_digits.dart';
 import '../constants/app_constants.dart';
 import '../services/reminder_scheduler.dart';
 import '../utils/time_utils.dart';
+import '../localization/translator.dart';
+import '../navigation/app_navigator.dart';
 
 /// Full-screen alarm UI shown when an alarm rings while the app is in the
 /// foreground. When the app is closed the alarm package's own notification
 /// (with its Stop action) handles this instead.
 void showAlarmRingingDialog(AlarmSettings alarm) {
-  if (Get.isDialogOpen == true) return;
-  if (Get.context == null) return;
+  if (AppNavigator.isDialogOpen) return;
+  if (AppNavigator.context == null) return;
 
   final settingsBox = GetStorage(AppConstants.settingsBoxName);
   final snoozeMinutes = settingsBox.read<int>(AppConstants.snoozeMinutesKey) ??
       AppConstants.defaultSnoozeMinutes;
 
-  Get.dialog(
+  AppNavigator.dialog(
     _AlarmRingingDialog(alarm: alarm, snoozeMinutes: snoozeMinutes),
     barrierDismissible: false,
     barrierColor: Colors.black87,
@@ -42,7 +43,7 @@ class _AlarmRingingDialog extends StatelessWidget {
 
   Future<void> _stop() async {
     await Alarm.stop(alarm.id);
-    if (Get.isDialogOpen == true) Get.back();
+    if (AppNavigator.isDialogOpen) AppNavigator.back();
     await _rearmDailyReminders();
   }
 
@@ -122,7 +123,7 @@ class _AlarmRingingDialog extends StatelessWidget {
       ),
     );
 
-    if (Get.isDialogOpen == true) Get.back();
+    if (AppNavigator.isDialogOpen) AppNavigator.back();
     debugPrint('⏱️ Alarm ${alarm.id} snoozed until $when as $snoozeId');
 
     // The stop above took the daily schedule with it; the snooze lives in its

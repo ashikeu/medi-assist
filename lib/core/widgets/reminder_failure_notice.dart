@@ -1,8 +1,8 @@
-import 'package:get/get.dart';
 
 import '../services/permission_service.dart';
 import '../services/schedule_outcome.dart';
 import '../utils/app_utils.dart';
+import '../localization/translator.dart';
 
 /// Tells the user their item was saved but its reminder will not go off, and
 /// offers the system screen that fixes it.

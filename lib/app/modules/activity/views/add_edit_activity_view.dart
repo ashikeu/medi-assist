@@ -1,17 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:medi_assist/core/widgets/alarm_sound_picker.dart';
 import 'package:medi_assist/core/constants/app_colors.dart';
 import 'package:medi_assist/core/utils/time_utils.dart';
 import 'package:medi_assist/core/widgets/notif_type_selector.dart';
 import '../controllers/activity_controller.dart';
+import 'package:medi_assist/core/state/live_consumer.dart';
+import 'package:medi_assist/core/localization/translator.dart';
+import 'package:medi_assist/core/navigation/app_navigator.dart';
 
-class AddEditActivityView extends StatelessWidget {
+class AddEditActivityView extends LiveConsumerWidget {
   const AddEditActivityView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<ActivityController>();
+  Widget build(BuildContext context, LiveRef ref) {
+    final controller = ref.watch(activityControllerProvider.notifier);
     final isEditing = controller.editingActivity != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -34,7 +36,6 @@ class AddEditActivityView extends StatelessWidget {
               _buildNameField(controller, isDark),
               const SizedBox(height: 12),
 
-              // ✅ Fixed — uses RxString not TextEditingController.text
               _buildActivitySuggestions(controller),
               const SizedBox(height: 24),
 
@@ -57,11 +58,15 @@ class AddEditActivityView extends StatelessWidget {
               const SizedBox(height: 12),
 
               // ✅ Shared reusable widget — no more GridView.builder bug
-              NotifTypeSelector(
-                selectedNotifType: controller.selectedNotifType,
-                onChanged: controller.setNotifType,
-                isDark: isDark,
-              ),
+              LiveConsumer(builder: (ref) {
+                ref.watch(activityControllerProvider.select(
+                    (s) => s.selectedNotifType));
+                return NotifTypeSelector(
+                  selectedNotifType: controller.selectedNotifType,
+                  onChanged: controller.setNotifType,
+                  isDark: isDark,
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildSectionLabel('alarm_sound'.tr, Icons.music_note_rounded),
@@ -70,13 +75,17 @@ class AddEditActivityView extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12, color: Colors.grey.shade500)),
               const SizedBox(height: 12),
-              AlarmSoundRow(
-                selected: controller.selectedAlarmSound,
-                onChanged: (sound) =>
-                    controller.selectedAlarmSound.value = sound,
-                isDark: isDark,
-                accent: AppColors.activityColor,
-              ),
+              LiveConsumer(builder: (ref) {
+                ref.watch(activityControllerProvider.select(
+                    (s) => s.selectedAlarmSound));
+                return AlarmSoundRow(
+                  selected: controller.selectedAlarmSound,
+                  onChanged: (sound) =>
+                      controller.selectedAlarmSound = sound,
+                  isDark: isDark,
+                  accent: AppColors.activityColor,
+                );
+              }),
               const SizedBox(height: 24),
 
               _buildActiveToggle(controller, isDark),
@@ -96,7 +105,7 @@ class AddEditActivityView extends StatelessWidget {
     return AppBar(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       leading: GestureDetector(
-        onTap: () => Get.back(),
+        onTap: () => AppNavigator.back(),
         child: Container(
           margin: const EdgeInsets.all(8),
           decoration: BoxDecoration(
@@ -116,7 +125,7 @@ class AddEditActivityView extends StatelessWidget {
             icon: const Icon(Icons.delete_outline_rounded,
                 color: AppColors.danger),
             onPressed: () {
-              final c = Get.find<ActivityController>();
+              final c = ActivityController.to;
               c.deleteActivity(c.editingActivity!, closeEditor: true);
             },
           ),
@@ -214,7 +223,7 @@ class AddEditActivityView extends StatelessWidget {
     );
   }
 
-  // ✅ Uses nameInputRx (RxString) NOT nameController.text (non-Rx)
+  // Uses nameInputRx, not nameController.text, which nothing can watch.
   Widget _buildActivitySuggestions(ActivityController controller) {
     // Not const any more: the labels are resolved against the current
     // language every build.
@@ -229,9 +238,9 @@ class AddEditActivityView extends StatelessWidget {
       ('🥊', 'activity_preset_boxing'.tr),
     ];
 
-    return Obx(() {
-      // ✅ RxString — properly tracked by GetX
-      final currentName = controller.nameInputRx.value.trim();
+    return LiveConsumer(builder: (ref) {
+      ref.watch(activityControllerProvider.select((s) => s.nameInputRx));
+      final currentName = controller.nameInputRx.trim();
 
       return Wrap(
         spacing: 8,
@@ -286,8 +295,9 @@ class AddEditActivityView extends StatelessWidget {
 
   Widget _buildTimePickerCard(
       ActivityController controller, BuildContext context, bool isDark) {
-    return Obx(() {
-      final t = controller.selectedTime.value;
+    return LiveConsumer(builder: (ref) {
+      ref.watch(activityControllerProvider.select((s) => s.selectedTime));
+      final t = controller.selectedTime;
       return GestureDetector(
         onTap: () => _pickTime(controller, context),
         child: Container(
@@ -373,7 +383,7 @@ class AddEditActivityView extends StatelessWidget {
       ActivityController controller, BuildContext context) async {
     final picked = await showTimePicker(
       context: context,
-      initialTime: controller.selectedTime.value,
+      initialTime: controller.selectedTime,
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: Theme.of(ctx).colorScheme.copyWith(
@@ -396,7 +406,9 @@ class AddEditActivityView extends StatelessWidget {
   }
 
   Widget _buildActiveToggle(ActivityController controller, bool isDark) {
-    return Obx(() => Container(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(activityControllerProvider.select((s) => s.isActive));
+      return Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkCard : AppColors.lightCard,
@@ -411,16 +423,16 @@ class AddEditActivityView extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: controller.isActive.value
+                  color: controller.isActive
                       ? AppColors.secondary.withOpacity(0.1)
                       : Colors.grey.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Icon(
-                  controller.isActive.value
+                  controller.isActive
                       ? Icons.check_circle_outline_rounded
                       : Icons.pause_circle_outline_rounded,
-                  color: controller.isActive.value
+                  color: controller.isActive
                       ? AppColors.secondary
                       : Colors.grey,
                   size: 22,
@@ -435,7 +447,7 @@ class AddEditActivityView extends StatelessWidget {
                         style: const TextStyle(
                             fontSize: 14, fontWeight: FontWeight.w700)),
                     Text(
-                      controller.isActive.value
+                      controller.isActive
                           ? 'activity_reminders_active'.tr
                           : 'activity_reminders_paused'.tr,
                       style: TextStyle(
@@ -445,21 +457,24 @@ class AddEditActivityView extends StatelessWidget {
                 ),
               ),
               Switch(
-                value: controller.isActive.value,
-                onChanged: (v) => controller.isActive.value = v,
+                value: controller.isActive,
+                onChanged: (v) => controller.isActive = v,
                 activeColor: AppColors.secondary,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ],
           ),
-        ));
+        );
+    });
   }
 
   Widget _buildSaveButton(ActivityController controller, bool isEditing) {
-    return Obx(() => SizedBox(
+    return LiveConsumer(builder: (ref) {
+      ref.watch(activityControllerProvider.select((s) => s.isLoading));
+      return SizedBox(
           width: double.infinity,
           child: ElevatedButton(
-            onPressed: controller.isLoading.value
+            onPressed: controller.isLoading
                 ? null
                 : () => isEditing
                     ? controller.updateActivity()
@@ -473,7 +488,7 @@ class AddEditActivityView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16)),
               elevation: 0,
             ),
-            child: controller.isLoading.value
+            child: controller.isLoading
                 ? const SizedBox(
                     width: 22,
                     height: 22,
@@ -500,6 +515,7 @@ class AddEditActivityView extends StatelessWidget {
                     ],
                   ),
           ),
-        ));
+        );
+    });
   }
 }

@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/data/location_catalog.dart';
@@ -10,6 +10,7 @@ import '../../../../core/services/device_location_service.dart';
 import '../../../../core/services/prayer_service.dart';
 import '../../../../core/services/reminder_scheduler.dart';
 import '../../../../core/services/storage_service.dart';
+import '../../../../core/state/app_container.dart';
 import '../../../../core/utils/app_utils.dart';
 import '../../../../core/widgets/reminder_failure_notice.dart';
 import '../../../../core/utils/id_generator.dart';
@@ -19,6 +20,189 @@ import '../../../../models/alarm_sound_model.dart';
 import '../../../../models/prayer_location_model.dart';
 import '../../../../models/prayer_reminder_model.dart';
 import '../../../../models/prayer_settings_model.dart';
+import '../../../../core/state/live_notifier.dart';
+import '../../../../core/localization/translator.dart';
+import '../../../../core/navigation/app_navigator.dart';
+
+/// What the Prayer screens show.
+@immutable
+class PrayerState {
+  const PrayerState({
+    required this.selectedDate,
+    this.schedule = const [],
+    this.locationLabel = '',
+    this.methodLabel = '',
+    this.nextPrayerId = '',
+    this.nextPrayerName = '',
+    this.nextPrayerTime = '',
+    this.countdown = '',
+    this.currentPrayerId = '',
+    required this.calendarMonth,
+    this.calendarIsMonthly = true,
+    this.calendarRows = const [],
+    this.reminders = const [],
+    this.customEvents = const [],
+    this.isBusy = false,
+    this.moduleEnabled = true,
+    this.pickerCountryCode = '',
+    this.pickerDivision = '',
+    this.pickerDistrict = '',
+    this.pickerArea = '',
+    this.isLocating = false,
+    required this.formPrayerId,
+    this.formOffsetMinutes = 0,
+    this.formUsesExactTime = false,
+    this.formExactTime = const TimeOfDay(hour: 5, minute: 0),
+    this.formAlarmSound,
+    this.formNotifType = AppConstants.notifTypeNotification,
+    this.formPlaySound = true,
+    this.formVibrate = true,
+    this.formLoopAudio = false,
+    this.formActive = true,
+    this.customIsAnchored = true,
+    required this.customAnchorId,
+    this.customOffsetMinutes = 30,
+    this.customFixedTime = const TimeOfDay(hour: 21, minute: 0),
+  });
+
+  /// The date being shown, in the *location's* calendar.
+  final DateTime selectedDate;
+
+  /// Today's schedule rows. A plain list rather than a computed getter so the
+  /// astronomical maths runs once per change, not once per rebuild.
+  final List<PrayerScheduleEntry> schedule;
+
+  final String locationLabel;
+  final String methodLabel;
+
+  // ─── Next prayer ──────────────────────────────────────────────────────────
+  final String nextPrayerId;
+
+  final String nextPrayerName;
+  final String nextPrayerTime;
+  final String countdown;
+  final String currentPrayerId;
+
+  // ─── Calendar ─────────────────────────────────────────────────────────────
+  /// First day of the month the calendar is showing.
+  final DateTime calendarMonth;
+
+  final bool calendarIsMonthly;
+  final List<PrayerDayRow> calendarRows;
+
+  // ─── Reminders ────────────────────────────────────────────────────────────
+  final List<PrayerReminder> reminders;
+
+  final List<CustomPrayerEvent> customEvents;
+  final bool isBusy;
+  final bool moduleEnabled;
+
+  // ─── Location picker state ────────────────────────────────────────────────
+  final String pickerCountryCode;
+
+  final String pickerDivision;
+  final String pickerDistrict;
+  final String pickerArea;
+  final bool isLocating;
+  final String formPrayerId;
+  final int formOffsetMinutes;
+
+  /// Whether the reminder being edited fires at a fixed clock time rather than
+  /// relative to its prayer.
+  final bool formUsesExactTime;
+
+  final TimeOfDay formExactTime;
+  final AlarmSound? formAlarmSound;
+  final String formNotifType;
+  final bool formPlaySound;
+  final bool formVibrate;
+  final bool formLoopAudio;
+  final bool formActive;
+  final bool customIsAnchored;
+  final String customAnchorId;
+  final int customOffsetMinutes;
+  final TimeOfDay customFixedTime;
+
+  PrayerState copyWith({
+    DateTime? selectedDate,
+    List<PrayerScheduleEntry>? schedule,
+    String? locationLabel,
+    String? methodLabel,
+    String? nextPrayerId,
+    String? nextPrayerName,
+    String? nextPrayerTime,
+    String? countdown,
+    String? currentPrayerId,
+    DateTime? calendarMonth,
+    bool? calendarIsMonthly,
+    List<PrayerDayRow>? calendarRows,
+    List<PrayerReminder>? reminders,
+    List<CustomPrayerEvent>? customEvents,
+    bool? isBusy,
+    bool? moduleEnabled,
+    String? pickerCountryCode,
+    String? pickerDivision,
+    String? pickerDistrict,
+    String? pickerArea,
+    bool? isLocating,
+    String? formPrayerId,
+    int? formOffsetMinutes,
+    bool? formUsesExactTime,
+    TimeOfDay? formExactTime,
+    AlarmSound? Function()? formAlarmSound,
+    String? formNotifType,
+    bool? formPlaySound,
+    bool? formVibrate,
+    bool? formLoopAudio,
+    bool? formActive,
+    bool? customIsAnchored,
+    String? customAnchorId,
+    int? customOffsetMinutes,
+    TimeOfDay? customFixedTime,
+  }) =>
+      PrayerState(
+        selectedDate: selectedDate ?? this.selectedDate,
+        schedule: schedule ?? this.schedule,
+        locationLabel: locationLabel ?? this.locationLabel,
+        methodLabel: methodLabel ?? this.methodLabel,
+        nextPrayerId: nextPrayerId ?? this.nextPrayerId,
+        nextPrayerName: nextPrayerName ?? this.nextPrayerName,
+        nextPrayerTime: nextPrayerTime ?? this.nextPrayerTime,
+        countdown: countdown ?? this.countdown,
+        currentPrayerId: currentPrayerId ?? this.currentPrayerId,
+        calendarMonth: calendarMonth ?? this.calendarMonth,
+        calendarIsMonthly: calendarIsMonthly ?? this.calendarIsMonthly,
+        calendarRows: calendarRows ?? this.calendarRows,
+        reminders: reminders ?? this.reminders,
+        customEvents: customEvents ?? this.customEvents,
+        isBusy: isBusy ?? this.isBusy,
+        moduleEnabled: moduleEnabled ?? this.moduleEnabled,
+        pickerCountryCode: pickerCountryCode ?? this.pickerCountryCode,
+        pickerDivision: pickerDivision ?? this.pickerDivision,
+        pickerDistrict: pickerDistrict ?? this.pickerDistrict,
+        pickerArea: pickerArea ?? this.pickerArea,
+        isLocating: isLocating ?? this.isLocating,
+        formPrayerId: formPrayerId ?? this.formPrayerId,
+        formOffsetMinutes: formOffsetMinutes ?? this.formOffsetMinutes,
+        formUsesExactTime: formUsesExactTime ?? this.formUsesExactTime,
+        formExactTime: formExactTime ?? this.formExactTime,
+        formAlarmSound:
+            formAlarmSound != null ? formAlarmSound() : this.formAlarmSound,
+        formNotifType: formNotifType ?? this.formNotifType,
+        formPlaySound: formPlaySound ?? this.formPlaySound,
+        formVibrate: formVibrate ?? this.formVibrate,
+        formLoopAudio: formLoopAudio ?? this.formLoopAudio,
+        formActive: formActive ?? this.formActive,
+        customIsAnchored: customIsAnchored ?? this.customIsAnchored,
+        customAnchorId: customAnchorId ?? this.customAnchorId,
+        customOffsetMinutes: customOffsetMinutes ?? this.customOffsetMinutes,
+        customFixedTime: customFixedTime ?? this.customFixedTime,
+      );
+}
+
+final prayerControllerProvider =
+    NotifierProvider.autoDispose<PrayerController, PrayerState>(
+        PrayerController.new);
 
 /// Drives every prayer screen: the daily schedule, the calendar, the location
 /// picker, the calculation settings and the reminders.
@@ -26,50 +210,152 @@ import '../../../../models/prayer_settings_model.dart';
 /// One controller rather than five because they all read the same two pieces
 /// of state — the location and the calculation settings — and every one of
 /// them has to repaint when either changes.
-class PrayerController extends GetxController {
-  static PrayerController get to => Get.find();
+class PrayerController extends LiveNotifier<PrayerState> {
+  static PrayerController get to =>
+      appContainer.read(prayerControllerProvider.notifier);
+
+  @override
+  PrayerState get initialState => PrayerState(
+        selectedDate: DateTime.now(),
+        calendarMonth: DateTime.now(),
+        formPrayerId: PrayerKind.fajr.id,
+        customAnchorId: PrayerKind.maghrib.id,
+      );
+
+  DateTime get selectedDate => state.selectedDate;
+  set selectedDate(DateTime value) =>
+      state = state.copyWith(selectedDate: value);
+
+  List<PrayerScheduleEntry> get schedule => state.schedule;
+  set schedule(List<PrayerScheduleEntry> value) =>
+      state = state.copyWith(schedule: value);
+
+  String get locationLabel => state.locationLabel;
+  set locationLabel(String value) =>
+      state = state.copyWith(locationLabel: value);
+
+  String get methodLabel => state.methodLabel;
+  set methodLabel(String value) => state = state.copyWith(methodLabel: value);
+
+  String get nextPrayerId => state.nextPrayerId;
+  set nextPrayerId(String value) => state = state.copyWith(nextPrayerId: value);
+
+  String get nextPrayerName => state.nextPrayerName;
+  set nextPrayerName(String value) =>
+      state = state.copyWith(nextPrayerName: value);
+
+  String get nextPrayerTime => state.nextPrayerTime;
+  set nextPrayerTime(String value) =>
+      state = state.copyWith(nextPrayerTime: value);
+
+  String get countdown => state.countdown;
+  set countdown(String value) => state = state.copyWith(countdown: value);
+
+  String get currentPrayerId => state.currentPrayerId;
+  set currentPrayerId(String value) =>
+      state = state.copyWith(currentPrayerId: value);
+
+  DateTime get calendarMonth => state.calendarMonth;
+  set calendarMonth(DateTime value) =>
+      state = state.copyWith(calendarMonth: value);
+
+  bool get calendarIsMonthly => state.calendarIsMonthly;
+  set calendarIsMonthly(bool value) =>
+      state = state.copyWith(calendarIsMonthly: value);
+
+  List<PrayerDayRow> get calendarRows => state.calendarRows;
+  set calendarRows(List<PrayerDayRow> value) =>
+      state = state.copyWith(calendarRows: value);
+
+  List<PrayerReminder> get reminders => state.reminders;
+  set reminders(List<PrayerReminder> value) =>
+      state = state.copyWith(reminders: value);
+
+  List<CustomPrayerEvent> get customEvents => state.customEvents;
+  set customEvents(List<CustomPrayerEvent> value) =>
+      state = state.copyWith(customEvents: value);
+
+  bool get isBusy => state.isBusy;
+  set isBusy(bool value) => state = state.copyWith(isBusy: value);
+
+  bool get moduleEnabled => state.moduleEnabled;
+  set moduleEnabled(bool value) => state = state.copyWith(moduleEnabled: value);
+
+  String get pickerCountryCode => state.pickerCountryCode;
+  set pickerCountryCode(String value) =>
+      state = state.copyWith(pickerCountryCode: value);
+
+  String get pickerDivision => state.pickerDivision;
+  set pickerDivision(String value) =>
+      state = state.copyWith(pickerDivision: value);
+
+  String get pickerDistrict => state.pickerDistrict;
+  set pickerDistrict(String value) =>
+      state = state.copyWith(pickerDistrict: value);
+
+  String get pickerArea => state.pickerArea;
+  set pickerArea(String value) => state = state.copyWith(pickerArea: value);
+
+  bool get isLocating => state.isLocating;
+  set isLocating(bool value) => state = state.copyWith(isLocating: value);
+
+  String get formPrayerId => state.formPrayerId;
+  set formPrayerId(String value) => state = state.copyWith(formPrayerId: value);
+
+  int get formOffsetMinutes => state.formOffsetMinutes;
+  set formOffsetMinutes(int value) =>
+      state = state.copyWith(formOffsetMinutes: value);
+
+  bool get formUsesExactTime => state.formUsesExactTime;
+  set formUsesExactTime(bool value) =>
+      state = state.copyWith(formUsesExactTime: value);
+
+  TimeOfDay get formExactTime => state.formExactTime;
+  set formExactTime(TimeOfDay value) =>
+      state = state.copyWith(formExactTime: value);
+
+  AlarmSound? get formAlarmSound => state.formAlarmSound;
+  set formAlarmSound(AlarmSound? value) =>
+      state = state.copyWith(formAlarmSound: () => value);
+
+  String get formNotifType => state.formNotifType;
+  set formNotifType(String value) =>
+      state = state.copyWith(formNotifType: value);
+
+  bool get formPlaySound => state.formPlaySound;
+  set formPlaySound(bool value) => state = state.copyWith(formPlaySound: value);
+
+  bool get formVibrate => state.formVibrate;
+  set formVibrate(bool value) => state = state.copyWith(formVibrate: value);
+
+  bool get formLoopAudio => state.formLoopAudio;
+  set formLoopAudio(bool value) => state = state.copyWith(formLoopAudio: value);
+
+  bool get formActive => state.formActive;
+  set formActive(bool value) => state = state.copyWith(formActive: value);
+
+  bool get customIsAnchored => state.customIsAnchored;
+  set customIsAnchored(bool value) =>
+      state = state.copyWith(customIsAnchored: value);
+
+  String get customAnchorId => state.customAnchorId;
+  set customAnchorId(String value) =>
+      state = state.copyWith(customAnchorId: value);
+
+  int get customOffsetMinutes => state.customOffsetMinutes;
+  set customOffsetMinutes(int value) =>
+      state = state.copyWith(customOffsetMinutes: value);
+
+  TimeOfDay get customFixedTime => state.customFixedTime;
+  set customFixedTime(TimeOfDay value) =>
+      state = state.copyWith(customFixedTime: value);
 
   PrayerService get _prayer => PrayerService.to;
 
   // ─── Schedule ─────────────────────────────────────────────────────────────
 
-  /// The date being shown, in the *location's* calendar.
-  final Rx<DateTime> selectedDate = DateTime.now().obs;
-
-  /// Today's schedule rows. A plain list rather than a computed getter so the
-  /// astronomical maths runs once per change, not once per rebuild.
-  final RxList<PrayerScheduleEntry> schedule = <PrayerScheduleEntry>[].obs;
-
-  final RxString locationLabel = ''.obs;
-  final RxString methodLabel = ''.obs;
-
-  // ─── Next prayer ──────────────────────────────────────────────────────────
-  final RxString nextPrayerId = ''.obs;
-  final RxString nextPrayerName = ''.obs;
-  final RxString nextPrayerTime = ''.obs;
-  final RxString countdown = ''.obs;
-  final RxString currentPrayerId = ''.obs;
-
   Timer? _ticker;
-
-  // ─── Calendar ─────────────────────────────────────────────────────────────
-  /// First day of the month the calendar is showing.
-  final Rx<DateTime> calendarMonth = DateTime.now().obs;
-  final RxBool calendarIsMonthly = true.obs;
-  final RxList<PrayerDayRow> calendarRows = <PrayerDayRow>[].obs;
-
-  // ─── Reminders ────────────────────────────────────────────────────────────
-  final RxList<PrayerReminder> reminders = <PrayerReminder>[].obs;
-  final RxList<CustomPrayerEvent> customEvents = <CustomPrayerEvent>[].obs;
-  final RxBool isBusy = false.obs;
-  final RxBool moduleEnabled = true.obs;
-
-  // ─── Location picker state ────────────────────────────────────────────────
-  final RxString pickerCountryCode = ''.obs;
-  final RxString pickerDivision = ''.obs;
-  final RxString pickerDistrict = ''.obs;
-  final RxString pickerArea = ''.obs;
-  final RxBool isLocating = false.obs;
+  ProviderSubscription<int>? _revisionSubscription;
 
   final latitudeController = TextEditingController();
   final longitudeController = TextEditingController();
@@ -77,37 +363,20 @@ class PrayerController extends GetxController {
 
   // ─── Reminder form state ──────────────────────────────────────────────────
   PrayerReminder? editingReminder;
-  final RxString formPrayerId = PrayerKind.fajr.id.obs;
-  final RxInt formOffsetMinutes = 0.obs;
-  /// Whether the reminder being edited fires at a fixed clock time rather than
-  /// relative to its prayer.
-  final RxBool formUsesExactTime = false.obs;
-  final Rx<TimeOfDay> formExactTime =
-      const TimeOfDay(hour: 5, minute: 0).obs;
-  final Rx<AlarmSound?> formAlarmSound = Rx<AlarmSound?>(null);
-  final RxString formNotifType = AppConstants.notifTypeNotification.obs;
-  final RxBool formPlaySound = true.obs;
-  final RxBool formVibrate = true.obs;
-  final RxBool formLoopAudio = false.obs;
-  final RxBool formActive = true.obs;
   final reminderTitleController = TextEditingController();
   final reminderMessageController = TextEditingController();
 
   // ─── Custom event form state ──────────────────────────────────────────────
   CustomPrayerEvent? editingCustomEvent;
   final customNameController = TextEditingController();
-  final RxBool customIsAnchored = true.obs;
-  final RxString customAnchorId = PrayerKind.maghrib.id.obs;
-  final RxInt customOffsetMinutes = 30.obs;
-  final Rx<TimeOfDay> customFixedTime = const TimeOfDay(hour: 21, minute: 0).obs;
 
   @override
   void onInit() {
     super.onInit();
-    selectedDate.value = _prayer.currentDate;
-    calendarMonth.value =
+    selectedDate = _prayer.currentDate;
+    calendarMonth =
         DateTime(_prayer.currentDate.year, _prayer.currentDate.month, 1);
-    moduleEnabled.value = StorageService.to.isPrayerModuleEnabled;
+    moduleEnabled = StorageService.to.isPrayerModuleEnabled;
     _syncPickerFromLocation();
     refreshAll();
 
@@ -118,12 +387,14 @@ class PrayerController extends GetxController {
 
     // Any change to the location or the calculation settings invalidates every
     // time on screen.
-    ever<int>(_prayer.revision, (_) => refreshAll());
+    _revisionSubscription = appContainer.listen<int>(
+        prayerRevisionProvider, (_, _) => refreshAll());
   }
 
   @override
   void onClose() {
     _ticker?.cancel();
+    _revisionSubscription?.close();
     latitudeController.dispose();
     longitudeController.dispose();
     offsetController.dispose();
@@ -139,8 +410,8 @@ class PrayerController extends GetxController {
     loadSchedule();
     loadReminders();
     loadCalendar();
-    locationLabel.value = _prayer.location.displayName;
-    methodLabel.value = _prayer.settings.method.nameKey.tr;
+    locationLabel = _prayer.location.displayName;
+    methodLabel = _prayer.settings.method.nameKey.tr;
     // The location or the settings may have moved every prayer, so the cached
     // next-prayer instant is no longer trustworthy — and the back-off must not
     // hold a stale "no next prayer" over a change that creates one.
@@ -150,12 +421,12 @@ class PrayerController extends GetxController {
   }
 
   void loadSchedule() {
-    schedule.assignAll(_prayer.scheduleForDate(selectedDate.value));
+    schedule = List.of(_prayer.scheduleForDate(selectedDate));
   }
 
   void loadReminders() {
-    reminders.assignAll(StorageService.to.getPrayerReminders());
-    customEvents.assignAll(StorageService.to.getCustomPrayers());
+    reminders = List.of(StorageService.to.getPrayerReminders());
+    customEvents = List.of(StorageService.to.getCustomPrayers());
   }
 
   /// Reminders attached to one prayer, earliest offset first.
@@ -194,7 +465,7 @@ class PrayerController extends GetxController {
     }
 
     final start = _nextPrayerStart;
-    countdown.value =
+    countdown =
         start == null ? '' : _formatCountdown(_prayer.timeUntil(start));
   }
 
@@ -202,18 +473,18 @@ class PrayerController extends GetxController {
     final next = _prayer.nextPrayer();
     if (next == null || next.start == null) {
       _nextPrayerStart = null;
-      nextPrayerId.value = '';
-      nextPrayerName.value = '';
-      nextPrayerTime.value = '';
+      nextPrayerId = '';
+      nextPrayerName = '';
+      nextPrayerTime = '';
     } else {
       _nextPrayerStart = next.start;
-      nextPrayerId.value = next.id;
-      nextPrayerName.value = next.displayName;
-      nextPrayerTime.value = formatInstant(next.start);
+      nextPrayerId = next.id;
+      nextPrayerName = next.displayName;
+      nextPrayerTime = formatInstant(next.start);
     }
     // The current prayer only changes when the next one arrives, which is
     // exactly when this runs.
-    currentPrayerId.value = _prayer.currentPrayer()?.id ?? '';
+    currentPrayerId = _prayer.currentPrayer()?.id ?? '';
   }
 
   /// "02:14:09" — deliberately not localised into words, because a countdown
@@ -228,7 +499,7 @@ class PrayerController extends GetxController {
   // ─── Date navigation ──────────────────────────────────────────────────────
 
   void selectDate(DateTime date) {
-    selectedDate.value = DateTime(date.year, date.month, date.day);
+    selectedDate = DateTime(date.year, date.month, date.day);
     loadSchedule();
   }
 
@@ -238,12 +509,12 @@ class PrayerController extends GetxController {
       selectDate(_prayer.currentDate.add(const Duration(days: 1)));
 
   void shiftDay(int days) =>
-      selectDate(selectedDate.value.add(Duration(days: days)));
+      selectDate(selectedDate.add(Duration(days: days)));
 
-  bool get isShowingToday => _isSameDay(selectedDate.value, _prayer.currentDate);
+  bool get isShowingToday => _isSameDay(selectedDate, _prayer.currentDate);
 
   bool get isShowingTomorrow => _isSameDay(
-      selectedDate.value, _prayer.currentDate.add(const Duration(days: 1)));
+      selectedDate, _prayer.currentDate.add(const Duration(days: 1)));
 
   static bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
@@ -251,24 +522,24 @@ class PrayerController extends GetxController {
   // ─── Calendar ─────────────────────────────────────────────────────────────
 
   void setCalendarMonthly(bool monthly) {
-    calendarIsMonthly.value = monthly;
+    calendarIsMonthly = monthly;
     loadCalendar();
   }
 
   void shiftCalendar(int step) {
-    if (calendarIsMonthly.value) {
-      final month = calendarMonth.value;
-      calendarMonth.value = DateTime(month.year, month.month + step, 1);
+    if (calendarIsMonthly) {
+      final month = calendarMonth;
+      calendarMonth = DateTime(month.year, month.month + step, 1);
     } else {
-      calendarMonth.value = calendarMonth.value.add(Duration(days: 7 * step));
+      calendarMonth = calendarMonth.add(Duration(days: 7 * step));
     }
     loadCalendar();
   }
 
   void loadCalendar() {
     final rows = <PrayerDayRow>[];
-    if (calendarIsMonthly.value) {
-      final month = calendarMonth.value;
+    if (calendarIsMonthly) {
+      final month = calendarMonth;
       final daysInMonth = DateTime(month.year, month.month + 1, 0).day;
       for (var day = 1; day <= daysInMonth; day++) {
         rows.add(_dayRow(DateTime(month.year, month.month, day)));
@@ -276,12 +547,12 @@ class PrayerController extends GetxController {
     } else {
       // The week the anchor falls in, starting on its own weekday rather than
       // on an arbitrary Sunday — the user navigated here from a date.
-      final start = calendarMonth.value;
+      final start = calendarMonth;
       for (var day = 0; day < 7; day++) {
         rows.add(_dayRow(start.add(Duration(days: day))));
       }
     }
-    calendarRows.assignAll(rows);
+    calendarRows = List.of(rows);
   }
 
   PrayerDayRow _dayRow(DateTime date) {
@@ -299,11 +570,11 @@ class PrayerController extends GetxController {
 
   /// The month or week the calendar header names.
   String get calendarTitle {
-    if (calendarIsMonthly.value) {
-      final month = calendarMonth.value;
+    if (calendarIsMonthly) {
+      final month = calendarMonth;
       return '${'month_short_${month.month}'.tr} ${month.year}';
     }
-    final start = calendarMonth.value;
+    final start = calendarMonth;
     final end = start.add(const Duration(days: 6));
     return '${TimeUtils.formatDate(start)} — ${TimeUtils.formatDate(end)}';
   }
@@ -332,7 +603,7 @@ class PrayerController extends GetxController {
   // ─── Module toggle ────────────────────────────────────────────────────────
 
   Future<void> setModuleEnabled(bool enabled) async {
-    moduleEnabled.value = enabled;
+    moduleEnabled = enabled;
     await StorageService.to.setPrayerModuleEnabled(enabled);
     if (enabled) {
       await ReminderScheduler.schedulePrayerReminders();
@@ -341,7 +612,7 @@ class PrayerController extends GetxController {
     }
     // The dashboard reads this flag to decide whether to show the card, and it
     // is not rebuilt by navigating back to it.
-    if (Get.isRegistered<HomeController>()) {
+    if (appContainer.exists(homeControllerProvider)) {
       HomeController.to.refreshCounts();
     }
   }
@@ -352,10 +623,10 @@ class PrayerController extends GetxController {
 
   void _syncPickerFromLocation() {
     final current = _prayer.location;
-    pickerCountryCode.value = current.countryCode ?? '';
-    pickerDivision.value = current.division ?? '';
-    pickerDistrict.value = current.district ?? '';
-    pickerArea.value = current.area ?? '';
+    pickerCountryCode = current.countryCode ?? '';
+    pickerDivision = current.division ?? '';
+    pickerDistrict = current.district ?? '';
+    pickerArea = current.area ?? '';
     latitudeController.text = current.latitude.toStringAsFixed(6);
     longitudeController.text = current.longitude.toStringAsFixed(6);
     offsetController.text = current.utcOffsetMinutes?.toString() ?? '';
@@ -364,40 +635,40 @@ class PrayerController extends GetxController {
   List<CatalogCountry> get countries => LocationCatalog.countries;
 
   CatalogCountry? get selectedCountry =>
-      LocationCatalog.countryByCode(pickerCountryCode.value);
+      LocationCatalog.countryByCode(pickerCountryCode);
 
   List<CatalogDivision> get divisions => selectedCountry?.divisions ?? const [];
 
   CatalogDivision? get selectedDivision =>
-      LocationCatalog.divisionByName(selectedCountry, pickerDivision.value);
+      LocationCatalog.divisionByName(selectedCountry, pickerDivision);
 
   List<CatalogDistrict> get districts =>
       selectedDivision?.districts ?? const [];
 
   CatalogDistrict? get selectedDistrict =>
-      LocationCatalog.districtByName(selectedDivision, pickerDistrict.value);
+      LocationCatalog.districtByName(selectedDivision, pickerDistrict);
 
   List<CatalogArea> get areas => selectedDistrict?.areas ?? const [];
 
   void setPickerCountry(String code) {
-    pickerCountryCode.value = code;
-    pickerDivision.value = '';
-    pickerDistrict.value = '';
-    pickerArea.value = '';
+    pickerCountryCode = code;
+    pickerDivision = '';
+    pickerDistrict = '';
+    pickerArea = '';
   }
 
   void setPickerDivision(String name) {
-    pickerDivision.value = name;
-    pickerDistrict.value = '';
-    pickerArea.value = '';
+    pickerDivision = name;
+    pickerDistrict = '';
+    pickerArea = '';
   }
 
   void setPickerDistrict(String name) {
-    pickerDistrict.value = name;
-    pickerArea.value = '';
+    pickerDistrict = name;
+    pickerArea = '';
   }
 
-  void setPickerArea(String name) => pickerArea.value = name;
+  void setPickerArea(String name) => pickerArea = name;
 
   /// Saves the country/division/district/area currently selected.
   Future<void> applyCatalogSelection() async {
@@ -408,7 +679,7 @@ class PrayerController extends GetxController {
       AppUtils.showError('prayer_location_incomplete'.tr);
       return;
     }
-    final area = LocationCatalog.areaByName(district, pickerArea.value);
+    final area = LocationCatalog.areaByName(district, pickerArea);
 
     await _applyLocation(
       PrayerLocation.fromCatalog(
@@ -473,8 +744,8 @@ class PrayerController extends GetxController {
 
   /// Takes a GPS fix and names it from the nearest catalogue entry.
   Future<void> useCurrentLocation() async {
-    if (isLocating.value) return;
-    isLocating.value = true;
+    if (isLocating) return;
+    isLocating = true;
     try {
       final result = await DeviceLocationService.to.currentPosition();
       if (!result.isSuccess) {
@@ -510,7 +781,7 @@ class PrayerController extends GetxController {
                 .trParams({'place': _prayer.location.displayName}),
       );
     } finally {
-      isLocating.value = false;
+      isLocating = false;
     }
   }
 
@@ -627,44 +898,44 @@ class PrayerController extends GetxController {
 
   void prepareReminderForAdd(String prayerId) {
     editingReminder = null;
-    formPrayerId.value = prayerId;
-    formOffsetMinutes.value = 0;
-    formUsesExactTime.value = false;
+    formPrayerId = prayerId;
+    formOffsetMinutes = 0;
+    formUsesExactTime = false;
     // Seed the time picker with when that prayer actually falls today, so
     // switching to exact mode starts somewhere sensible rather than at 5am.
-    final start = _prayer.targetInstant(prayerId, selectedDate.value);
-    formExactTime.value = start == null
+    final start = _prayer.targetInstant(prayerId, selectedDate);
+    formExactTime = start == null
         ? const TimeOfDay(hour: 5, minute: 0)
         : TimeOfDay.fromDateTime(_prayer.wallClock(start));
-    formAlarmSound.value = null;
-    formNotifType.value = AppConstants.notifTypeNotification;
-    formPlaySound.value = true;
-    formVibrate.value = true;
-    formLoopAudio.value = false;
-    formActive.value = true;
+    formAlarmSound = null;
+    formNotifType = AppConstants.notifTypeNotification;
+    formPlaySound = true;
+    formVibrate = true;
+    formLoopAudio = false;
+    formActive = true;
     reminderTitleController.clear();
     reminderMessageController.clear();
   }
 
   void prepareReminderForEdit(PrayerReminder reminder) {
     editingReminder = reminder;
-    formPrayerId.value = reminder.prayerId;
-    formOffsetMinutes.value = reminder.offsetMinutes;
-    formUsesExactTime.value = reminder.usesExactTime;
-    formExactTime.value =
+    formPrayerId = reminder.prayerId;
+    formOffsetMinutes = reminder.offsetMinutes;
+    formUsesExactTime = reminder.usesExactTime;
+    formExactTime =
         reminder.exactTime ?? const TimeOfDay(hour: 5, minute: 0);
-    formAlarmSound.value = reminder.alarmSound;
-    formNotifType.value = reminder.notificationType;
-    formPlaySound.value = reminder.playSound;
-    formVibrate.value = reminder.vibrate;
-    formLoopAudio.value = reminder.loopAudio;
-    formActive.value = reminder.isActive;
+    formAlarmSound = reminder.alarmSound;
+    formNotifType = reminder.notificationType;
+    formPlaySound = reminder.playSound;
+    formVibrate = reminder.vibrate;
+    formLoopAudio = reminder.loopAudio;
+    formActive = reminder.isActive;
     reminderTitleController.text = reminder.title ?? '';
     reminderMessageController.text = reminder.message ?? '';
   }
 
   Future<void> saveReminder() async {
-    final prayerId = formPrayerId.value;
+    final prayerId = formPrayerId;
     final existingForPrayer = remindersFor(prayerId);
     final isNew = editingReminder == null;
 
@@ -681,13 +952,13 @@ class PrayerController extends GetxController {
     // Two reminders at the same offset — or at the same clock time — would
     // fire twice at the same instant for the same prayer, which reads as a bug
     // rather than a choice.
-    final usesExact = formUsesExactTime.value;
+    final usesExact = formUsesExactTime;
     final duplicate = existingForPrayer.any((r) {
       if (r.id == editingReminder?.id) return false;
       if (r.usesExactTime != usesExact) return false;
       return usesExact
-          ? r.exactTime == formExactTime.value
-          : r.offsetMinutes == formOffsetMinutes.value;
+          ? r.exactTime == formExactTime
+          : r.offsetMinutes == formOffsetMinutes;
     });
     if (duplicate) {
       AppUtils.showResultDialog(
@@ -698,7 +969,7 @@ class PrayerController extends GetxController {
       return;
     }
 
-    isBusy.value = true;
+    isBusy = true;
     try {
       final title = reminderTitleController.text.trim();
       final message = reminderMessageController.text.trim();
@@ -707,16 +978,16 @@ class PrayerController extends GetxController {
               PrayerReminder(id: IdGenerator.generate(), prayerId: prayerId))
           .copyWith(
         prayerId: prayerId,
-        offsetMinutes: usesExact ? 0 : formOffsetMinutes.value,
-        exactTime: usesExact ? formExactTime.value : null,
+        offsetMinutes: usesExact ? 0 : formOffsetMinutes,
+        exactTime: usesExact ? formExactTime : null,
         clearExactTime: !usesExact,
-        notificationType: formNotifType.value,
-        isActive: formActive.value,
-        playSound: formPlaySound.value,
-        vibrate: formVibrate.value,
-        loopAudio: formLoopAudio.value,
-        alarmSound: formAlarmSound.value,
-        clearAlarmSound: formAlarmSound.value == null,
+        notificationType: formNotifType,
+        isActive: formActive,
+        playSound: formPlaySound,
+        vibrate: formVibrate,
+        loopAudio: formLoopAudio,
+        alarmSound: formAlarmSound,
+        clearAlarmSound: formAlarmSound == null,
         title: title.isEmpty ? null : title,
         clearTitle: title.isEmpty,
         message: message.isEmpty ? null : message,
@@ -732,7 +1003,7 @@ class PrayerController extends GetxController {
       loadReminders();
       final failure = await ReminderScheduler.schedulePrayerReminders();
 
-      Get.back();
+      AppNavigator.back();
       // Saved either way — but a reminder the OS refused has to be said out
       // loud, not reported as a success.
       if (failure != null) {
@@ -753,7 +1024,7 @@ class PrayerController extends GetxController {
         message: 'prayer_reminder_save_failed'.tr,
       );
     } finally {
-      isBusy.value = false;
+      isBusy = false;
     }
   }
 
@@ -773,7 +1044,7 @@ class PrayerController extends GetxController {
   }
 
   /// [closeEditor] is set when called from the edit screen, which closes
-  /// before the success message so `Get.back()` pops the route, not the
+  /// before the success message so `AppNavigator.back()` pops the route, not the
   /// snackbar.
   Future<void> deleteReminder(PrayerReminder reminder,
       {bool closeEditor = false}) async {
@@ -791,7 +1062,7 @@ class PrayerController extends GetxController {
       await ReminderScheduler.schedulePrayerReminders();
       if (closeEditor) {
         editingReminder = null;
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess('prayer_reminder_deleted'.tr, title: 'deleted'.tr);
     } catch (e) {
@@ -803,7 +1074,7 @@ class PrayerController extends GetxController {
   /// prayer that has no reminders yet.
   Future<void> addDefaultReminderSet(String prayerId) async {
     if (remindersFor(prayerId).isNotEmpty) return;
-    isBusy.value = true;
+    isBusy = true;
     try {
       for (final offset in const [-15, 0, 10]) {
         await StorageService.to.addPrayerReminder(PrayerReminder(
@@ -828,7 +1099,7 @@ class PrayerController extends GetxController {
             .trParams({'prayer': _prayer.targetName(prayerId)}));
       }
     } finally {
-      isBusy.value = false;
+      isBusy = false;
     }
   }
 
@@ -837,19 +1108,19 @@ class PrayerController extends GetxController {
   void prepareCustomForAdd() {
     editingCustomEvent = null;
     customNameController.clear();
-    customIsAnchored.value = true;
-    customAnchorId.value = PrayerKind.maghrib.id;
-    customOffsetMinutes.value = 30;
-    customFixedTime.value = const TimeOfDay(hour: 21, minute: 0);
+    customIsAnchored = true;
+    customAnchorId = PrayerKind.maghrib.id;
+    customOffsetMinutes = 30;
+    customFixedTime = const TimeOfDay(hour: 21, minute: 0);
   }
 
   void prepareCustomForEdit(CustomPrayerEvent event) {
     editingCustomEvent = event;
     customNameController.text = event.name;
-    customIsAnchored.value = event.isAnchored;
-    customAnchorId.value = event.anchorPrayerId ?? PrayerKind.maghrib.id;
-    customOffsetMinutes.value = event.offsetMinutes;
-    customFixedTime.value =
+    customIsAnchored = event.isAnchored;
+    customAnchorId = event.anchorPrayerId ?? PrayerKind.maghrib.id;
+    customOffsetMinutes = event.offsetMinutes;
+    customFixedTime =
         event.fixedTime ?? const TimeOfDay(hour: 21, minute: 0);
   }
 
@@ -864,15 +1135,15 @@ class PrayerController extends GetxController {
       return;
     }
 
-    isBusy.value = true;
+    isBusy = true;
     try {
-      final anchored = customIsAnchored.value;
+      final anchored = customIsAnchored;
       final event = CustomPrayerEvent(
         id: editingCustomEvent?.id ?? IdGenerator.generate(),
         name: name,
-        anchorPrayerId: anchored ? customAnchorId.value : null,
-        offsetMinutes: anchored ? customOffsetMinutes.value : 0,
-        fixedTime: anchored ? null : customFixedTime.value,
+        anchorPrayerId: anchored ? customAnchorId : null,
+        offsetMinutes: anchored ? customOffsetMinutes : 0,
+        fixedTime: anchored ? null : customFixedTime,
         isActive: editingCustomEvent?.isActive ?? true,
         createdAt: editingCustomEvent?.createdAt,
       );
@@ -887,7 +1158,7 @@ class PrayerController extends GetxController {
       await ReminderScheduler.schedulePrayerReminders();
       refreshAll();
 
-      Get.back();
+      AppNavigator.back();
       AppUtils.showResultDialog(
         success: true,
         title: 'prayer_custom_saved'.tr,
@@ -900,7 +1171,7 @@ class PrayerController extends GetxController {
         message: 'prayer_custom_save_failed'.tr,
       );
     } finally {
-      isBusy.value = false;
+      isBusy = false;
     }
   }
 
@@ -923,7 +1194,7 @@ class PrayerController extends GetxController {
       refreshAll();
       if (closeEditor) {
         editingCustomEvent = null;
-        Get.back();
+        AppNavigator.back();
       }
       AppUtils.showSuccess(
         'item_deleted'.trParams({'name': event.name}),
@@ -944,7 +1215,7 @@ class PrayerController extends GetxController {
 
   /// Every target a reminder can be attached to, for the picker.
   List<PrayerScheduleEntry> get reminderTargets =>
-      _prayer.reminderTargetsForDate(selectedDate.value);
+      _prayer.reminderTargetsForDate(selectedDate);
 
   String targetName(String prayerId) => _prayer.targetName(prayerId);
 }

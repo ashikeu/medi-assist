@@ -1,12 +1,17 @@
 import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 import '../constants/app_colors.dart';
 import '../services/notification_service.dart';
+import '../state/app_container.dart';
+import '../localization/translator.dart';
+import '../navigation/app_navigator.dart';
 
-class PermissionService extends GetxService {
-  static PermissionService get to => Get.find();
+final permissionServiceProvider = Provider<PermissionService>((ref) => PermissionService());
+
+class PermissionService {
+  static PermissionService get to => appContainer.read(permissionServiceProvider);
 
   // ─── Request all permissions at once ─────────────────────────────────────────
   Future<void> requestAllPermissions() async {
@@ -73,7 +78,7 @@ class PermissionService extends GetxService {
   }
 
   Future<void> _showBatteryOptimizationDialog() async {
-    final result = await Get.dialog<bool>(
+    final result = await AppNavigator.dialog<bool>(
       AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         contentPadding: const EdgeInsets.all(24),
@@ -114,14 +119,14 @@ class PermissionService extends GetxService {
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => Get.back(result: false),
+                    onPressed: () => AppNavigator.back(result: false),
                     child: Text('skip'.tr),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: () => Get.back(result: true),
+                    onPressed: () => AppNavigator.back(result: true),
                     child: Text('open_settings'.tr),
                   ),
                 ),
